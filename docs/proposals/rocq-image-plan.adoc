@@ -1,0 +1,43 @@
+= Plan: Rocq prover image
+:revdate: 2026-11-18
+
+Owner ruling 2026-11-18: this repository holds images for all three theory
+provers the proof policy names (Agda, Rocq, Lean without Mathlib). Rocq is
+added after Agda and Lean. *Status: plan only; nothing built or run.*
+
+== What to pin
+
+* The checker: Rocq 9.3.0, the version resource-algebra's `rocq-leg` runs today
+  in the upstream image `rocq/rocq-prover:9.3.0@sha256:97a68f230e785726c3bab4ba17e1d416fdd630de4af4548eb49b08712f29af93`
+  (taken from resource-algebra `.github/workflows/proofs.yml`; digest not
+  re-resolved here).
+* Standard library only; no Mathlib analogue (no MathComp, no extra opam
+  packages) unless the proof policy names one.
+* The base: one decision, to be recorded with the Containerfile and listed to
+  the owner: (a) `FROM` the upstream Rocq image by digest (smallest, but the
+  provenance stops at upstream's build), or (b) build on the same
+  `debian:trixie-slim@sha256:a72b4433…` base as the other two and install Rocq
+  from the opam release or a Debian snapshot with exact versions. Default arm:
+  (b), for one provenance story; (a) is the cheaper fallback.
+* Every `FROM` by digest (`scripts/check-container-pins.sh`), every download
+  by SHA256, Containerfile not Dockerfile, Podman not Docker, Guix not Nix.
+* Same non-root user `prover` (uid 1001) and `LANG=C.UTF-8` as the other images.
+
+== How the same positive/negative test runs
+
+Add `tests/images/rocq/Positive.v` (`Theorem two_add_two : 2 + 2 = 4. Proof. reflexivity. Qed.`)
+and `Negative.v` (the same claim with `5`, which `coqc`/`rocq compile` must
+reject with `Unable to unify` or `Cannot ... `). Add a `rocq)` arm to
+`scripts/test-prover-images.sh` (`cmd_for`: `rocq compile Positive.v`;
+`reject_re_for`: the unification error) and run
+`scripts/test-prover-images.sh rocq`. A negative that fails for any other
+reason (missing file, crash) must still be FAIL, as for Agda and Lean.
+
+== Steps
+
+. Write `build/container/rocq/Containerfile` with the pins above.
+. Build under Podman; if the sandbox has no direct network, say which step
+  failed and do not claim it works.
+. Run the positive/negative controls and record both outputs.
+. Update `docs/PROVER-IMAGES.adoc` and the consumer diff for resource-algebra's
+  `rocq-leg`.

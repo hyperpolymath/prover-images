@@ -1,0 +1,60 @@
+= Prover images
+:revdate: 2026-11-18
+
+Digest-pinned container images for the estate's theory proof checkers, so a
+proof receipt can name the image its checker ran in
+(`NAME[:TAG]@sha256:<64 hex>`, PROOF-POLICY §8.2 / PWG-1). Moved in from the
+untested handoff draft `docs/handoff/prover-images/` in
+`hyperpolymath/resource-algebra` (commit `c31bf1a9ae9d`; PN-7 in that repo's
+`docs/status/PROOF-NEEDS.adoc`). That draft is deleted there only after this
+repository is published; nothing here has been pushed.
+
+== What is here
+
+[cols="2,3,3",options="header"]
+|===
+| Image | Source | Checker pin
+| `agda` | `build/container/agda/Containerfile` | Debian `agda-bin 2.6.4.3-1+b2` from `snapshot.debian.org` timestamp `20261105T000000Z`
+| `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
+| `rocq` | not yet built | see link:proposals/rocq-image-plan.adoc[the Rocq plan]
+|===
+
+Both Containerfiles use base `debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2`
+and end as the non-root user `prover` (uid 1001). Tests live in `tests/images/`
+and run with `scripts/test-prover-images.sh` (Podman; `ENGINE` overrides).
+
+== What was tested (2026-11-18, local, podman 4.9.3)
+
+* Both images built. The build container could reach neither plain-HTTP
+  Debian mirrors nor DNS directly, so the build was run through a sandbox-only
+  variant that routes apt and curl through the session's HTTPS proxy and CA
+  bundle and rewrites apt sources to `https://`. That variant differs from the
+  committed Containerfiles only by one added `RUN` after each `FROM`; the
+  committed files themselves were not built unmodified. An unmodified build on
+  a host with ordinary network access is still to be run (CI will do it).
+* The `snapshot.debian.org` timestamp resolves and the snapshot carries
+  `agda-bin 2.6.4.3-1+b2`. The snapshot service redirects to the nearest
+  earlier snapshot, so the timestamp is not an exact snapshot id.
+* Each image runs one positive proof (accepted) and one negative proof
+  (rejected with a checker diagnostic): `tests/images/{agda,lean}/{Positive,Negative}.*`.
+* Defect found by the first build and fixed: the Agda image had no locale, so
+  Agda died with `commitBuffer: invalid argument` while printing a type error.
+  Both images now set `LANG=C.UTF-8`.
+* Not tested: `actions/attest`, the draft `build.yml` and `dependabot.yml`
+  (not carried over, see below), running as a GitHub job `container:`
+  (whether `options: --user root` is needed for `actions/checkout`), `hadolint`.
+
+== Not done / next
+
+. Rocq image (plan linked above), owner ruling 2026-11-18: after Agda and Lean.
+. CI: the draft `build.yml` (build, smoke test, push to
+  `ghcr.io/hyperpolymath/prover-images/<name>`, print digest, attest) and
+  `dependabot.yml` are in the resource-algebra draft and are *not* wired here:
+  adding workflows is outward-facing and the hub pushes after
+  hyperpolymath/standards suite#148 merges. Unwired is not done.
+. Reproducibility: the Lean image's apt layer follows live trixie; neither build
+  is bit-for-bit reproducible. The Guix alternative was not chosen.
+. The base digest here (`a72b4433…`) differs from the one resource-algebra's
+  `proofs.yml` runs Agda in (`a29215f6…`); both are real trixie-slim digests as
+  far as pulled here (only `a72b4433…` was pulled). Reconcile when consumers move.
+. Receipts: consumers keep their receipts; this repository stores none.
