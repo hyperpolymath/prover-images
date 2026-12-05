@@ -77,7 +77,7 @@ permissions:
 jobs:
   gate:
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.name != 'CI gate' && (github.event.action != 'in_progress' || github.event.workflow_run.run_attempt > 1)))
-    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@91e1e791b43e26966a6b22d631a8dae0e7d116a2 # cicd-suite ci-gate
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@82b8af756db52ae003fe96813c4252668089ee25 # cicd-suite ci-gate
     with:
       context: "CI/gate"
 
@@ -89,6 +89,6 @@ jobs:
       contents: read
       pull-requests: read
       checks: read
-    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@91e1e791b43e26966a6b22d631a8dae0e7d116a2 # cicd-suite ci-gate
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@82b8af756db52ae003fe96813c4252668089ee25 # cicd-suite ci-gate
     with:
       context: "CI/gate"

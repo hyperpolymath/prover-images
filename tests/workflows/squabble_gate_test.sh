@@ -390,7 +390,7 @@ assert_rc 2 'missing workflow directory is setup failure' bash "$REPO_ROOT/scrip
 echo "=== 5b. Typed status mapping: a workflow_run commit-status publisher ==="
 # `CI/gate => status:<file>` is certified as a publisher, never as a job name.
 SUITE_REUSABLE='hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml'
-SUITE_PIN='91e1e791b43e26966a6b22d631a8dae0e7d116a2'
+SUITE_PIN='82b8af756db52ae003fe96813c4252668089ee25'
 status_tree="$WORK/status-publisher"
 fresh_status() { # fresh_status [uses] [context] [on-block]
   local uses="${1:-$SUITE_REUSABLE@$SUITE_PIN}" ctx="${2:-CI/gate}"
@@ -631,7 +631,7 @@ shape_neg 'a wrong context on gate-pr is caught' '/gate-pr:/,$ s/context: "CI\/g
 shape_neg 'dropping checks: read from the permissions is caught' '/^  checks: read$/d' gate
 shape_neg 'the pre-91e1e791 gate if: (no run_attempt clause) is caught' "s/ && (github.event.action != 'in_progress' || github.event.workflow_run.run_attempt > 1))//; s/(github.event_name != 'workflow_run' || (github.event.workflow_run.name != 'CI gate'/(github.event_name != 'workflow_run' || github.event.workflow_run.name != 'CI gate'/" gate
 shape_neg 'restoring the retired tamper guard caller is caught' "" guard-restored
-shape_neg 'a gate pin on a short SHA is caught' 's/ci-gate\.yml@91e1e791b43e26966a6b22d631a8dae0e7d116a2/ci-gate.yml@91e1e791/' gate
+shape_neg 'a gate pin on a short SHA is caught' 's/ci-gate\.yml@82b8af756db52ae003fe96813c4252668089ee25/ci-gate.yml@82b8af75/' gate
 # The repository's own allow-file passes against its own workflows.
 assert_rc 0 'the repository itself passes the checker' bash "$REPO_ROOT/scripts/check-required-contexts.sh" "$REPO_ROOT"
 
