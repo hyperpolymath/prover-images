@@ -22,11 +22,13 @@
 # then normally lasts until the next sweep. It is still last-writer-wins, a sweep is itself an evaluator,
 # and GitHub may delay or skip scheduled runs (docs/CI-GATE.adoc, "Residual limit"). The cron below runs at minutes
 # 7, 22, 37 and 52 of every hour; keep the minutes off :00 and :30, where scheduled load is highest.
-# The sweep reads open pull requests, so the caller must grant `pull-requests: read`.
+# The sweep reads open pull requests, so the caller must grant `pull-requests: read`; the one check-runs
+# read of an evaluation needs `checks: read`.
 #
-# It also fires when a workflow run STARTS (`in_progress`, which GitHub also sends for a rerun):
-# any active run makes the verdict pending, so a rerun replaces a stale success with pending,
-# approximating a native required check. `completed` then re-evaluates it (last-writer-wins; see docs/CI-GATE.adoc, "Residual limit").
+# It also fires when a workflow run is RE-RUN (`in_progress` with run_attempt > 1; GitHub sends `in_progress`
+# for a re-run but no `requested`). The `if:` below admits `in_progress` only for run_attempt > 1, so the
+# start of a first attempt is filtered before any job starts, at no API cost. An admitted event writes ONE
+# pending and evaluates nothing, so a re-run replaces a stale success with pending. `completed` then re-evaluates it (last-writer-wins; see docs/CI-GATE.adoc, "Residual limit").
 #
 # The required-check list is NOT in this repository: it lives in
 # proven-cicd-and-workflows/profiles/ci-gate/<owner>/<repo>.json at the pinned
@@ -62,13 +64,14 @@ on:
 permissions:
   statuses: write
   actions: read
+  checks: read
   contents: read
   pull-requests: read
 
 jobs:
   gate:
-    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.name != 'CI gate')
-    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@09878f2a2c0a8907cc69fe48973ea604753ecab1 # cicd-suite ci-gate
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.name != 'CI gate' && (github.event.action != 'in_progress' || github.event.workflow_run.run_attempt > 1)))
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@91e1e791b43e26966a6b22d631a8dae0e7d116a2 # cicd-suite ci-gate
     with:
       context: "CI/gate"
       # timeout_minutes: 180   # how long a missing check keeps the gate pending
@@ -79,10 +82,10 @@ jobs:
   # branch and posts the same verdict, waiting (bounded) for the checks named in the profile to report.
   # Same-repository branches only: a fork's or Dependabot's pull_request token cannot write statuses,
   # and those are covered by the workflow_run job. No trust decision uses github.actor.
-  # Because a pull request can edit this file, the Gate tamper guard (ci-gate-tamper-guard.yml, run from
-  # the default branch) fails a pull request that touches gate files unless the owner has approved it.
+  # Because a pull request can edit this file, the gate tamper guard, which the reusable now folds into
+  # the one `CI/gate` status, fails a pull request that touches gate files unless the owner has approved it.
   gate-pr:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@09878f2a2c0a8907cc69fe48973ea604753ecab1 # cicd-suite ci-gate
+    uses: hyperpolymath/proven-cicd-and-workflows/.github/workflows/ci-gate.yml@91e1e791b43e26966a6b22d631a8dae0e7d116a2 # cicd-suite ci-gate
     with:
       context: "CI/gate"

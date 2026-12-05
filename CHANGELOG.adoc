@@ -8,6 +8,17 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 === [Unreleased]
 
+==== Changed
+
+* **The CI gate callers are re-pinned to proven-cicd-and-workflows `91e1e791b43e26966a6b22d631a8dae0e7d116a2` (ordered 2026-12-05, as relayed by the owner's thread), and the folded tamper-guard caller is deleted.**
+  The suite folded the tamper guard into the gate (hyperpolymath/proven-cicd-and-workflows#163): the gate publishes
+  one `CI/gate` status, the separate `CI/gate-tamper-guard` context is no longer written, and the suite's
+  `ci-gate-tamper-guard.yml` reusable no longer exists at the new pin, so
+  `.github/workflows/ci-gate-tamper-guard-caller.yml` and its `actions.lock` entry are removed. `ci-gate.yml`
+  gains `checks: read` and the template's `if:` (an `in_progress` event is now admitted only for a re-run, so a first
+  attempt no longer starts a gate job). `actions.lock` (key refs and the leaf record) and
+  `tests/workflows/squabble_gate_test.sh` are updated to match.
+
 ==== Fixed
 
 * The CI gate reusable is re-pinned to hyperpolymath/proven-cicd-and-workflows
