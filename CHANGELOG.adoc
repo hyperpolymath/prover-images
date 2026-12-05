@@ -10,6 +10,9 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 ==== Changed
 
+* **The CI gate callers are re-pinned to proven-cicd-and-workflows `82b8af756db52ae003fe96813c4252668089ee25` (ordered 2026-12-05 by the owner via the estate hub).**
+  Suite #222 added `profiles/ci-gate/hyperpolymath/prover-images.json`. Both `uses:` lines in `ci-gate.yml` and `SUITE_PIN` in
+  `tests/workflows/squabble_gate_test.sh` move to the new SHA; `actions.lock` keeps its deliberate empty `ci-gate.yml` entry (de-onboarded), so it has no pin to change.
 * **The CI gate callers are re-pinned to proven-cicd-and-workflows `91e1e791b43e26966a6b22d631a8dae0e7d116a2` (ordered 2026-12-05, as relayed by the owner's thread), and the folded tamper-guard caller is deleted.**
   The suite folded the tamper guard into the gate (hyperpolymath/proven-cicd-and-workflows#163): the gate publishes
   one `CI/gate` status, the separate `CI/gate-tamper-guard` context is no longer written, and the suite's
