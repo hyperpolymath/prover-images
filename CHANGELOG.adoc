@@ -8,6 +8,19 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
 
 === [Unreleased]
 
+==== Changed
+
+* **The CI gate callers are re-pinned to proven-cicd-and-workflows `91e1e791b43e26966a6b22d631a8dae0e7d116a2` (ordered 2026-12-05, as relayed by the owner's thread), and the folded tamper-guard caller is deleted.**
+  The suite folded the tamper guard into the gate (hyperpolymath/proven-cicd-and-workflows#163): the gate publishes
+  one `CI/gate` status, the separate `CI/gate-tamper-guard` context is no longer written, and the suite's
+  `ci-gate-tamper-guard.yml` reusable no longer exists at the new pin, so
+  `.github/workflows/ci-gate-tamper-guard-caller.yml` and its `actions.lock` entry are removed. `ci-gate.yml`
+  gains `checks: read` and the template's `if:` (an `in_progress` event is now admitted only for a re-run, so a first
+  attempt no longer starts a gate job). `tests/workflows/squabble_gate_test.sh` is updated to match.
+  `gate-pr` also takes the suite template's Dependabot exclusion (`github.event.pull_request.user.login != 'dependabot[bot]'`) and its own
+  `permissions:` block (statuses write, actions, contents, pull-requests and checks read); the squabble gate test checks both, with three new mutants.
+  `ci-gate.yml` is now byte-identical to the suite template rendered at the pin (the repository's own comments are replaced by the template's), the repository is de-onboarded from `actions.lock` (key `[]`, no leaf record), and `scripts/check-lock-sync.sh` and `tests/workflows/check_lock_sync_test.sh` are taken from the template (with `lock-sync-gate.yml` judging the merge commit) so that the empty entry is accepted.
+
 ==== Fixed
 
 * The CI gate reusable is re-pinned to hyperpolymath/proven-cicd-and-workflows
