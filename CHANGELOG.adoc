@@ -18,6 +18,9 @@ https://semver.org/spec/v2.0.0.html[Semantic Versioning].
   gains `checks: read` and the template's `if:` (an `in_progress` event is now admitted only for a re-run, so a first
   attempt no longer starts a gate job). `actions.lock` (key refs and the leaf record) and
   `tests/workflows/squabble_gate_test.sh` are updated to match.
+  `gate-pr` also takes the suite template's Dependabot exclusion (`github.event.pull_request.user.login != 'dependabot[bot]'`) and its own
+  `permissions:` block (statuses write, actions, contents, pull-requests and checks read); the squabble gate test checks both, with three new mutants.
+  The repository stays onboarded in `actions.lock` for now: its `scripts/check-lock-sync.sh` predates the DE-ONBOARDED marker (see the owner question in the PR).
 
 ==== Fixed
 
