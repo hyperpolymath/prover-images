@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MPL-2.0
+[package]
+name = "creusot-negative"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+creusot-std = "=0.15.0"
