@@ -68,7 +68,8 @@ RUN set -eu; \
     rustup toolchain install "${VERUS_RUST}" --profile minimal; \
     rustup toolchain install "${CREUSOT_NIGHTLY}" --profile minimal \
       --component rustfmt --component rustc-dev --component llvm-tools; \
-    rustup default "${CREUSOT_NIGHTLY}"
+    rustup default "${CREUSOT_NIGHTLY}"; \
+    chmod -R a+rX /opt/rust
 
 ENV PATH="/opt/rust/cargo/bin:${PATH}"
 
@@ -81,7 +82,8 @@ RUN set -eu; \
     mkdir -p /opt/verus; \
     unzip -q /tmp/verus.zip -d /opt/verus; \
     rm /tmp/verus.zip; \
-    test -x /opt/verus/verus-x86-linux/verus
+    test -x /opt/verus/verus-x86-linux/verus; \
+    chmod -R a+rX /opt/verus
 
 ENV PATH="/opt/verus/verus-x86-linux:${PATH}"
 
@@ -90,7 +92,9 @@ ENV PATH="/opt/verus/verus-x86-linux:${PATH}"
 # creusot-install) and builds Why3 and why3find from commits pinned in the
 # tag's creusot-deps.opam, but the opam repository index it resolves the other
 # OCaml dependencies from is NOT pinned. The clone, the opam root and the
-# caches are removed in the same layer so they do not stay in the image.
+# caches are removed in the same layer so they do not stay in the image. Cargo's
+# registry/git caches are removed too: they are root-owned here, and the non-root
+# user must create its own under the prover-owned CARGO_HOME.
 RUN set -eu; \
     export OPAMROOT=/opt/opam OPAMYES=1; \
     git clone --quiet --branch "v${CREUSOT_VERSION}" https://github.com/creusot-rs/creusot /tmp/creusot; \
@@ -102,10 +106,15 @@ RUN set -eu; \
     opam --cli=2.1 var --global in-creusot-ci=true; \
     ./INSTALL; \
     opam clean --all-switches --download-cache --logs --repo-cache; \
-    cd /; rm -rf /tmp/creusot /opt/opam /root/.opam /root/.cache /tmp/*
+    cd /; rm -rf /tmp/creusot /opt/opam /root/.opam /root/.cache /tmp/*; \
+    rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git; \
+    chmod -R a+rX /opt/creusot; \
+    chmod a+rx /opt/rust/cargo/bin/cargo-creusot
 
-# Read-only for everyone else, readable and runnable by the non-root user.
-RUN chmod -R a+rX /opt/rust /opt/verus /opt/creusot
+# Everything under /opt is root-owned and world-readable/executable, so the
+# non-root user can run it. The chmod calls sit inside the RUN that creates each
+# tree on purpose: a chmod in a later layer copies every file again (the first
+# build did this and the image was 8.4 GB).
 
 # A UTF-8 locale so checker diagnostics print unicode (see lean/, agda/).
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8

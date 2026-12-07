@@ -74,7 +74,10 @@ for name in "${images[@]}"; do
         # as uid 1001, not root, and checkers write next to the source (.agdai,
         # target/, verif/).
         work="$(mktemp -d)"; cp -R "$dir/$sub"/. "$work"/; chmod -R a+rwX "$work"
+        # A --network in RUN_ARGS (e.g. --network=host to reach a proxy) replaces
+        # the per-control choice; say so, because "offline" then no longer holds.
         netargs=(); [ "$net" = "none" ] && netargs=(--network=none)
+        case "${RUN_ARGS:-}" in *--network*) netargs=(); echo "NOTE  RUN_ARGS sets --network: controls are NOT offline" ;; esac
         # shellcheck disable=SC2086
         run() { "$ENGINE" run --rm ${netargs[@]+"${netargs[@]}"} ${RUN_ARGS:-} -v "$work:/w" -w /w "$img" bash -c "$1"; }
 
