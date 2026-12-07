@@ -1,0 +1,149 @@
+# DRAFT. Built and tested once in a Claude Code cloud sandbox on 2026-12-07
+# (see docs/PROVER-IMAGES.adoc for what that did and did not cover).
+# SPDX-License-Identifier: MPL-2.0
+#
+# The Rust lane of PROOF-POLICY §1.2: Creusot (with Pearlite contracts) and
+# Verus. Pins were proven to work in a hyperpolymath/bofj-kitt session on
+# 2026-12-02 and 2026-12-07; the consumer is bofj-kitt's
+# scripts/rust-proof-check.sh, which checks the versions below exactly.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+# Creusot: a git tag is a movable pointer, so the commit is checked after the
+# clone (rev-parse) and the build fails if the tag has been repointed.
+ARG CREUSOT_VERSION=0.15.0
+ARG CREUSOT_COMMIT=fd4d85b2c237ef93147e99f6a0c04acfc89a6a17
+# Must equal the channel in that commit's rust-toolchain file (checked below).
+ARG CREUSOT_NIGHTLY=nightly-2026-08-03
+
+# Verus: upstream release asset, SHA-256 checked. It needs Rust 1.100.0 and
+# bundles its own Z3.
+ARG VERUS_VERSION=0.2026.11.29.f823b28
+ARG VERUS_SHA256=1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16
+ARG VERUS_RUST=1.100.0
+
+# rustup-init, SHA-256 checked (rustup 1.29.3, x86_64-unknown-linux-gnu).
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+
+# Everything is installed system-wide under /opt and made world-readable, and
+# found through environment variables rather than $HOME. A GitHub job
+# `container:` runs with HOME=/github/home, which would hide anything kept in
+# the image user's home directory.
+#   RUSTUP_HOME / CARGO_HOME  Rust toolchains and cargo-creusot
+#   CREUSOT_DATA_HOME         Creusot's data dir (opam switch with Why3,
+#                             why3find and the provers, plus creusot-rustc)
+#   XDG_CONFIG_HOME           where Creusot looks for creusot/why3.conf
+ENV RUSTUP_HOME=/opt/rust/rustup \
+    CARGO_HOME=/opt/rust/cargo \
+    CREUSOT_DATA_HOME=/opt/creusot/data \
+    XDG_CONFIG_HOME=/opt/creusot/config
+
+# C toolchain, git, curl, ca-certificates: needed to build. opam, rsync and
+# libzmq3-dev: Creusot's own CI list (the build failed when rsync was missing).
+# unzip, patch, m4, bzip2, pkg-config, autoconf, libgmp-dev, zlib1g-dev: opam/OCaml source builds
+# (Why3, zarith) and the prover archives. The apt layer follows live trixie
+# (unpinned), as in lean/; pin it by snapshot as in agda/ for byte-for-byte
+# rebuilds of the tool layer.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl git bash grep sed findutils coreutils \
+      build-essential pkg-config autoconf unzip patch m4 bzip2 libgmp-dev zlib1g-dev \
+      opam rsync libzmq3-dev; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+
+# Rust: rustup-init (SHA-256 checked), then the two toolchains. Rustup itself
+# verifies each component against the channel manifest it fetches over TLS;
+# that manifest hash is not pinned here (only the dated channel / version).
+# Both toolchains are installed now so the non-root user needs no network.
+RUN set -eu; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/rustup-init \
+      "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"; \
+    echo "${RUSTUP_SHA256}  /tmp/rustup-init" | sha256sum --check --strict; \
+    chmod +x /tmp/rustup-init; \
+    /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain none; \
+    rm /tmp/rustup-init; \
+    export PATH="${CARGO_HOME}/bin:${PATH}"; \
+    rustup toolchain install "${VERUS_RUST}" --profile minimal; \
+    rustup toolchain install "${CREUSOT_NIGHTLY}" --profile minimal \
+      --component rustfmt --component rustc-dev --component llvm-tools; \
+    rustup default "${CREUSOT_NIGHTLY}"; \
+    chmod -R a+rX /opt/rust
+
+ENV PATH="/opt/rust/cargo/bin:${PATH}"
+
+# Verus.
+RUN set -eu; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/verus.zip \
+      "https://github.com/verus-lang/verus/releases/download/release%2F${VERUS_VERSION}/verus-${VERUS_VERSION}-x86-linux.zip"; \
+    echo "${VERUS_SHA256}  /tmp/verus.zip" | sha256sum --check --strict; \
+    mkdir -p /opt/verus; \
+    unzip -q /tmp/verus.zip -d /opt/verus; \
+    rm /tmp/verus.zip; \
+    test -x /opt/verus/verus-x86-linux/verus; \
+    chmod -R a+rX /opt/verus
+
+ENV PATH="/opt/verus/verus-x86-linux:${PATH}"
+
+# Creusot. in-creusot-ci=true skips Why3's GTK IDE (its depexts fail to build
+# here). INSTALL downloads Alt-Ergo, CVC4, CVC5 and Z3 (SHA-256 checked inside
+# creusot-install) and builds Why3 and why3find from commits pinned in the
+# tag's creusot-deps.opam, but the opam repository index it resolves the other
+# OCaml dependencies from is NOT pinned. The clone, the opam root and the
+# caches are removed in the same layer so they do not stay in the image. Cargo's
+# registry/git caches are removed too: they are root-owned here, and the non-root
+# user must create its own under the prover-owned CARGO_HOME.
+RUN set -eu; \
+    export OPAMROOT=/opt/opam OPAMYES=1; \
+    git clone --quiet --branch "v${CREUSOT_VERSION}" https://github.com/creusot-rs/creusot /tmp/creusot; \
+    cd /tmp/creusot; \
+    test "$(git rev-parse HEAD)" = "${CREUSOT_COMMIT}"; \
+    test "$(git rev-parse "v${CREUSOT_VERSION}^{commit}")" = "${CREUSOT_COMMIT}"; \
+    grep -F "channel = \"${CREUSOT_NIGHTLY}\"" rust-toolchain; \
+    opam init -y --bare --disable-sandboxing; \
+    opam --cli=2.1 var --global in-creusot-ci=true; \
+    ./INSTALL; \
+    opam clean --all-switches --download-cache --logs --repo-cache; \
+    cd /; rm -rf /tmp/creusot /opt/opam /root/.opam /root/.cache /tmp/*; \
+    rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git; \
+    chmod -R a+rX /opt/creusot; \
+    chmod a+rx /opt/rust/cargo/bin/cargo-creusot
+
+# Everything under /opt is root-owned and world-readable/executable, so the
+# non-root user can run it. The chmod calls sit inside the RUN that creates each
+# tree on purpose: a chmod in a later layer copies every file again (the first
+# build did this and the image was 8.4 GB).
+
+# A UTF-8 locale so checker diagnostics print unicode (see lean/, agda/).
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+# Non-root user, uid 1001 as in lean/ and agda/ (the uid of GitHub-hosted
+# runners' `runner` user). A job `container:` may still need
+# `options: --user root` for actions/checkout; UNTESTED (see README.adoc).
+RUN useradd --create-home --uid 1001 --user-group prover
+# CARGO_HOME is the one tree the user must be able to write: cargo caches
+# crates.io downloads (creusot-std) under it. A directory chown only, so this
+# layer adds no file contents. Toolchains and Creusot stay root-owned.
+RUN chown prover:prover /opt/rust/cargo
+USER prover
+WORKDIR /home/prover
+
+# Smoke tests after USER: prove the non-root user can run both checkers and
+# that they report the versions bofj-kitt's rust-proof-check.sh requires.
+RUN cargo creusot version | head -n 1 | grep -Fx "cargo-creusot ${CREUSOT_VERSION}" \
+ && verus --version | grep -F "Version: ${VERUS_VERSION}"
+
+LABEL org.opencontainers.image.title="prover-images/rust-provers" \
+      org.opencontainers.image.description="Creusot ${CREUSOT_VERSION} (Pearlite) and Verus ${VERUS_VERSION} for digest-pinned Rust proof receipts" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.licenses="MPL-2.0" \
+      org.opencontainers.image.version="creusot-${CREUSOT_VERSION}_verus-${VERUS_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="creusot,verus" \
+      io.hyperpolymath.checker.creusot.version="${CREUSOT_VERSION}" \
+      io.hyperpolymath.checker.creusot.commit="${CREUSOT_COMMIT}" \
+      io.hyperpolymath.checker.verus.version="${VERUS_VERSION}" \
+      io.hyperpolymath.checker.verus.archive.sha256="${VERUS_SHA256}"

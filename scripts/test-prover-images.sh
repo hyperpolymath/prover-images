@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MPL-2.0
 #
 # test-prover-images.sh — run a positive and a negative proof inside each built
 # prover image, so a green image is shown to ACCEPT a true statement and to
@@ -7,11 +8,20 @@
 # negative, or a negative that fails for a reason other than the checker
 # rejecting the claim, is a FAIL.
 #
-# Usage: test-prover-images.sh [agda|lean ...]      (default: agda lean)
+# Usage: test-prover-images.sh [agda|lean|rust-provers ...]
+#        (default: agda lean rust-provers; an image that is not built is a FAIL)
 # Env:   ENGINE  container engine, default podman (Podman, not Docker)
 #        TAG     image tag, default candidate; image is prover-images/<name>:$TAG
 #        RUN_ARGS extra engine run args (e.g. a proxy for a sandbox); optional
 # Exit:  0 all controls behave; 1 a control misbehaved; 2 usage / no engine.
+#
+# Network: every control runs with --network=none EXCEPT the Creusot ones in
+# rust-provers. Their fixture crates depend on `creusot-std = "=0.15.0"`,
+# which cargo downloads from crates.io, so those two controls need network
+# (and a proxy / CA, if the host needs one, through RUN_ARGS). The Verus
+# controls and the agda and lean controls are offline.
+#
+# Bash 3 compatible (no associative arrays, no case conversion).
 set -euo pipefail
 
 ENGINE="${ENGINE:-podman}"
@@ -19,54 +29,78 @@ TAG="${TAG:-candidate}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 command -v "$ENGINE" >/dev/null 2>&1 || { echo "error: no container engine '$ENGINE'" >&2; exit 2; }
 
-images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean)
+images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rust-provers)
 fail=0
 
-# checker NAME FILE → the command run in /w inside the image
-cmd_for() {
+# controls_for IMAGE → one control per line:
+#   label|fixture dir under tests/images/IMAGE|net|command run in /w|rejection regex
+# net is "none" (offline) or "net" (network allowed). The first control of a
+# pair is the positive (must exit 0); the second the negative (must exit
+# non-zero AND print the regex, so a crash or a missing file cannot pass as
+# "rejected").
+controls_for() {
     case "$1" in
-        agda) echo "agda --safe $2" ;;
-        lean) echo "lean $2" ;;
+        agda)
+            echo "positive|.|none|agda --safe Positive.agda|"
+            echo "negative|.|none|agda --safe Negative.agda|refl !=|!= .*of type|Cannot " ;;
+        lean)
+            echo "positive|.|none|lean Positive.lean|"
+            echo "negative|.|none|lean Negative.lean|type mismatch|The rfl tactic|not definitionally equal|error" ;;
+        rust-provers)
+            echo "creusot positive|creusot-positive|net|cargo creusot|"
+            echo "creusot negative|creusot-negative|net|cargo creusot|[Uu]nproved|[Pp]roof failed|[Ff]ailed to prove|✘"
+            echo "verus positive|verus-positive|none|verus positive.rs|"
+            echo "verus negative|verus-negative|none|verus negative.rs|postcondition not satisfied" ;;
         *) echo "error: unknown image '$1'" >&2; exit 2 ;;
-    esac
-}
-
-# expected diagnostic of the REJECTION (so a crash or missing file cannot pass as "rejected")
-reject_re_for() {
-    case "$1" in
-        agda) echo 'refl !=|!= .*of type|Cannot ' ;;
-        lean) echo 'type mismatch|The rfl tactic|not definitionally equal|error' ;;
     esac
 }
 
 for name in "${images[@]}"; do
     img="prover-images/${name}:${TAG}"
     dir="$here/tests/images/$name"
-    ext="$name"
-    "$ENGINE" image exists "$img" || { echo "FAIL  $name: image $img not built"; fail=1; continue; }
+    if ! "$ENGINE" image exists "$img"; then
+        echo "FAIL  $name: image $img not built"; fail=1; continue
+    fi
     echo "== $name ($img) =="
-    # shellcheck disable=SC2086
-    # Agda writes .agdai next to the source, so the fixtures are copied to a
-    # throwaway writable directory (the image runs as uid 1001, not root).
-    work="$(mktemp -d)"; cp "$dir"/* "$work"/; chmod -R a+rwX "$work"
-    run() { "$ENGINE" run --rm --network=none ${RUN_ARGS:-} -v "$work:/w" -w /w "$img" bash -c "$1"; }
+    controls="$(controls_for "$name")" || exit 2
+    while IFS= read -r line; do
+        # The regex may itself contain '|', so split off only the first four fields.
+        label="${line%%|*}"; rest="${line#*|}"
+        sub="${rest%%|*}"; rest="${rest#*|}"
+        net="${rest%%|*}"; rest="${rest#*|}"
+        cmd="${rest%%|*}"; re="${rest#*|}"; [ "$re" = "$rest" ] && re=""
+        positive=0; case "$label" in *positive) positive=1 ;; esac
 
-    if out="$(run "$(cmd_for "$name" "Positive.$ext")" 2>&1)"; then
-        echo "PASS  $name positive accepted"; printf '%s\n' "$out" | sed 's/^/      /'
-    else
-        echo "FAIL  $name positive was rejected"; printf '%s\n' "$out" | sed 's/^/      /'; fail=1
-    fi
+        # Fixtures are copied to a throwaway writable directory: the image runs
+        # as uid 1001, not root, and checkers write next to the source (.agdai,
+        # target/, verif/).
+        work="$(mktemp -d)"; cp -R "$dir/$sub"/. "$work"/; chmod -R a+rwX "$work"
+        # A --network in RUN_ARGS (e.g. --network=host to reach a proxy) replaces
+        # the per-control choice; say so, because "offline" then no longer holds.
+        netargs=(); [ "$net" = "none" ] && netargs=(--network=none)
+        case "${RUN_ARGS:-}" in *--network*) netargs=(); echo "NOTE  RUN_ARGS sets --network: controls are NOT offline" ;; esac
+        # shellcheck disable=SC2086
+        run() { "$ENGINE" run --rm ${netargs[@]+"${netargs[@]}"} ${RUN_ARGS:-} -v "$work:/w" -w /w "$img" bash -c "$1"; }
 
-    if out="$(run "$(cmd_for "$name" "Negative.$ext")" 2>&1)"; then
-        echo "FAIL  $name negative was ACCEPTED (the checker accepts a false claim)"
-        printf '%s\n' "$out" | sed 's/^/      /'; fail=1
-    elif grep -E -q "$(reject_re_for "$name")" <<<"$out"; then
-        echo "PASS  $name negative rejected by the checker"; printf '%s\n' "$out" | sed 's/^/      /'
-    else
-        echo "FAIL  $name negative failed, but not with a checker rejection"
-        printf '%s\n' "$out" | sed 's/^/      /'; fail=1
-    fi
-    rm -rf "$work"
+        if [ "$positive" -eq 1 ]; then
+            if out="$(run "$cmd" 2>&1)"; then
+                echo "PASS  $name $label accepted"; printf '%s\n' "$out" | sed 's/^/      /'
+            else
+                echo "FAIL  $name $label was rejected"; printf '%s\n' "$out" | sed 's/^/      /'; fail=1
+            fi
+        else
+            if out="$(run "$cmd" 2>&1)"; then
+                echo "FAIL  $name $label was ACCEPTED (the checker accepts a false claim)"
+                printf '%s\n' "$out" | sed 's/^/      /'; fail=1
+            elif grep -E -q "$re" <<<"$out"; then
+                echo "PASS  $name $label rejected by the checker"; printf '%s\n' "$out" | sed 's/^/      /'
+            else
+                echo "FAIL  $name $label failed, but not with a checker rejection"
+                printf '%s\n' "$out" | sed 's/^/      /'; fail=1
+            fi
+        fi
+        rm -rf "$work"
+    done <<<"$controls"
 done
 [ "$fail" -eq 0 ] && echo "ALL CONTROLS BEHAVE" || echo "CONTROL FAILURE"
 exit "$fail"
