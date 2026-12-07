@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MPL-2.0
 #
 # test-prover-images.sh — run a positive and a negative proof inside each built
 # prover image, so a green image is shown to ACCEPT a true statement and to
