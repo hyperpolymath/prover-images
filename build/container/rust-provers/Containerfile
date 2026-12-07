@@ -40,7 +40,7 @@ ENV RUSTUP_HOME=/opt/rust/rustup \
 
 # C toolchain, git, curl, ca-certificates: needed to build. opam, rsync and
 # libzmq3-dev: Creusot's own CI list (the build failed when rsync was missing).
-# unzip, patch, m4, bzip2, pkg-config, libgmp-dev: opam/OCaml source builds
+# unzip, patch, m4, bzip2, pkg-config, autoconf, libgmp-dev, zlib1g-dev: opam/OCaml source builds
 # (Why3, zarith) and the prover archives. The apt layer follows live trixie
 # (unpinned), as in lean/; pin it by snapshot as in agda/ for byte-for-byte
 # rebuilds of the tool layer.
@@ -48,7 +48,7 @@ RUN set -eu; \
     apt-get update; \
     apt-get install --no-install-recommends -y \
       ca-certificates curl git bash grep sed findutils coreutils \
-      build-essential pkg-config unzip patch m4 bzip2 libgmp-dev \
+      build-essential pkg-config autoconf unzip patch m4 bzip2 libgmp-dev zlib1g-dev \
       opam rsync libzmq3-dev; \
     apt-get clean; rm -rf /var/lib/apt/lists/*
 
