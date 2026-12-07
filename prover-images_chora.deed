@@ -123,7 +123,7 @@
     :project "prover-images"
     :ecosystem "hyperpolymath"
     :position-type "container-image-set"
-    :purpose "The pinned container images for the estate's theory proof checkers (Agda, Rocq, Lean), which proof gates run."
+    :purpose "The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run."
     :not ("a prover or proof kernel"
           "the proof policy (standards decides)"
           "a store of proofs or receipts (home repos keep those)"
@@ -370,8 +370,8 @@
       :project "Prover Images"
       ; language | library | service | tool
       :kind "tool"
-      :one-sentence "The pinned container images for the estate's theory proof checkers (Agda, Rocq, Lean), which proof gates run"
-      :domain "container images for theory proof checkers")
+      :one-sentence "The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run"
+      :domain "container images for proof checkers, theory and the Rust lane")
     (semantic-authority
       :policy "canonical"
       :owns (
@@ -1165,7 +1165,7 @@
     :author-org ""
     :author-email-alt ""
     :author-orcid ""
-    :description "The pinned container images for the estate's theory proof checkers (Agda, Rocq, Lean), which proof gates run"
+    :description "The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run"
     :forge "github.com"
     :security-email "j.d.a.jewell@open.ac.uk"
     :conduct-email "j.d.a.jewell@open.ac.uk"
