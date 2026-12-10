@@ -143,9 +143,43 @@ crates.io downloads there); the rest is root-owned and world-readable.
 * Rebuild cost: the Creusot layer takes minutes and about 1.5 GB; any change
   above it in the Containerfile rebuilds it.
 
-=== Owner actions to publish (nothing here was published)
+=== CI, publication and consumer contract
 
-No workflow, push to ghcr, tag, ruleset or secret was touched.
+`.github/workflows/prover-images.yml` builds the committed Containerfile with
+Buildx on `ubuntu-24.04` for `linux/amd64`, then runs the existing four controls
+(positive and negative Creusot and Verus). Only a push to this repository's
+`main` can publish; pull requests build and test without registry credentials.
+The workflow uses the per-run `GITHUB_TOKEN` with `packages: write` only in the
+build job, and attaches GitHub build-provenance attestation to a successful
+published digest. The workflow summary reports the immutable reference. The
+consumer-style `container:` job runs on trusted main pushes against that exact
+digest and verifies checkout, uid 1001, GitHub Actions' `/github/home`, the
+four documented environment paths, and both checker versions.
+
+Consumer reference format (never use a floating tag):
+
+----
+ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:<64-hex-digest>
+----
+
+The GHCR package must be public for anonymous consumers, or explicitly grant
+read access to each private downstream repository (including
+`hyperpolymath/bofj-kitt`). It must also permit this repository's GitHub Actions
+workflow to publish. Supported architecture is x86_64 Linux (`linux/amd64`);
+there is no arm64 claim. The exact digest is emitted in the successful publish
+run's summary and must be copied into downstream workflows.
+
+The workflow has been added but has not yet run in this branch; therefore no
+unmodified CI build, proof-control run, consumer-style job, publication, or
+attestation is claimed as passed. The image is not yet certified ready for
+consumption. Existing caveats remain: apt follows live Debian trixie, the opam
+repository index and Rust channel manifests are not immutable inputs, and
+Creusot's controls require crates.io network access. Thus digest pinning gives
+an immutable deployed image, but rebuilds are not byte-for-byte reproducible.
+The first successful main-branch run is required before updating downstream
+references. Owner action may be required to enable package write access and set
+the package visibility/read permissions in GHCR; no secrets are committed or
+requested.
 
 . Decide the build/publish route: the `CONTAINER_CI` repository variable, a
   runner able to run a build of roughly ten minutes and a 4.35 GB image, and the
