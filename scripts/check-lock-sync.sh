@@ -443,6 +443,8 @@ FNR == 1 { wf = FILENAME; stepind = -1; blkind = -1; datablk = -1 }
     sub(/^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*/, "", raw)
   } else raw = ""
   if (raw != "") {
+    # KYAML may leave a trailing comma on a flow-map scalar.
+    sub(/,[[:space:]]*$/, "", raw)
     gsub(/^["\047]|["\047]$/, "", raw)
     gsub(/[[:space:]]+$/, "", raw)
     if (raw ~ /^\$\//) { dollar[wf] = dollar[wf] " " raw; next }   # known corruption

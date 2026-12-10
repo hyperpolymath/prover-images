@@ -1,117 +1,150 @@
 # SPDX-License-Identifier: MPL-2.0
-name: Prover images
-on:
-  pull_request:
-    paths:
-      - 'build/container/**'
-      - 'tests/images/**'
-      - 'scripts/test-prover-images.sh'
-      - '.github/workflows/prover-images.yml'
-      - 'docs/PROVER-IMAGES.adoc'
-  push:
-    branches: [main]
-    paths:
-      - 'build/container/**'
-      - 'tests/images/**'
-      - 'scripts/test-prover-images.sh'
-      - '.github/workflows/prover-images.yml'
-      - 'docs/PROVER-IMAGES.adoc'
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  build-test:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    permissions:
-      contents: read
-      packages: write
-      attestations: write
-      id-token: write
-    outputs:
-      digest: ${{ steps.build.outputs.digest }}
-      image: ${{ steps.meta.outputs.name }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - name: Image metadata
-        id: meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
-        with:
-          images: ghcr.io/${{ github.repository }}/rust-provers
-          tags: type=sha,format=long
-      - name: Login to GHCR (trusted main push only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build committed Containerfile and run proof controls
-        id: build
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          file: build/container/rust-provers/Containerfile
-          platforms: linux/amd64
-          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          outputs: ${{ github.event_name == 'pull_request' && 'type=docker,dest=/tmp/rust-provers.tar' || '' }}
-          cache-from: type=gha,scope=rust-provers
-          cache-to: type=gha,mode=max,scope=rust-provers
-      - name: Load image for tests
-        if: github.event_name == 'pull_request'
-        run: docker load --input /tmp/rust-provers.tar
-      - name: Run positive and negative controls
-        if: github.event_name == 'pull_request'
-        env:
-          ENGINE: docker
-        run: |
-          source_tag="$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')"
-          docker tag "ghcr.io/${{ github.repository }}/rust-provers:$source_tag" prover-images/rust-provers:candidate
-          scripts/test-prover-images.sh rust-provers
-      - name: Run positive and negative controls on published image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'
-        env:
-          ENGINE: docker
-        run: |
-          docker pull "${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}"
-          docker tag "${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}" prover-images/rust-provers:candidate
-          scripts/test-prover-images.sh rust-provers
-      - name: Attest published image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ${{ steps.meta.outputs.name }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
-      - name: Report immutable image reference
-        if: steps.build.outputs.digest != ''
-        run: echo "Published image: ${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
-
-  consumer-container:
-    needs: build-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'
-    runs-on: ubuntu-24.04
-    container:
-      image: ${{ needs.build-test.outputs.image }}@${{ needs.build-test.outputs.digest }}
-      options: --user 1001
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Validate consumer runtime contract
-        run: |
-          test "$(id -u)" = 1001
-          test "$HOME" = /github/home
-          test "$RUSTUP_HOME" = /opt/rust/rustup
-          test "$CARGO_HOME" = /opt/rust/cargo
-          test "$CREUSOT_DATA_HOME" = /opt/creusot/data
-          test "$XDG_CONFIG_HOME" = /opt/creusot/config
-          cargo creusot version | head -n1 | grep -Fx 'cargo-creusot 0.15.0'
-          verus --version | grep -F 'Version: 0.2026.11.29.f823b28'
+{
+  name: "Prover images",
+  on: {
+    pull_request: {
+      paths: [
+        "build/container/**",
+        "tests/images/**",
+        "scripts/test-prover-images.sh",
+        ".github/workflows/prover-images.yml",
+        "docs/PROVER-IMAGES.adoc",
+      ],
+    },
+    push: {
+      branches: [
+        "main",
+      ],
+      paths: [
+        "build/container/**",
+        "tests/images/**",
+        "scripts/test-prover-images.sh",
+        ".github/workflows/prover-images.yml",
+        "docs/PROVER-IMAGES.adoc",
+      ],
+    },
+    workflow_dispatch: null,
+  },
+  permissions: {
+    contents: "read",
+  },
+  jobs: {
+    build-test: {
+      runs-on: "ubuntu-24.04",
+      timeout-minutes: 90,
+      permissions: {
+        contents: "read",
+        packages: "write",
+        attestations: "write",
+        id-token: "write",
+      },
+      outputs: {
+        digest: "${{ steps.build.outputs.digest }}",
+        image: "${{ steps.meta.outputs.name }}",
+      },
+      steps: [
+        {
+          uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", # v7.0.1
+          with: {
+            persist-credentials: false,
+          },
+        },
+        {
+          name: "Set up Buildx",
+          uses: "docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f", # v3
+        },
+        {
+          name: "Image metadata",
+          id: "meta",
+          uses: "docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051", # v5
+          with: {
+            images: "ghcr.io/${{ github.repository }}/rust-provers",
+            tags: "type=sha,format=long",
+          },
+        },
+        {
+          name: "Login to GHCR (trusted main push only)",
+          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
+          uses: "docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9", # v3
+          with: {
+            registry: "ghcr.io",
+            username: "${{ github.actor }}",
+            password: "${{ secrets.GITHUB_TOKEN }}",
+          },
+        },
+        {
+          name: "Build committed Containerfile and run proof controls",
+          id: "build",
+          uses: "docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8", # v6
+          with: {
+            context: ".",
+            file: "build/container/rust-provers/Containerfile",
+            platforms: "linux/amd64",
+            push: "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images' }}",
+            tags: "${{ steps.meta.outputs.tags }}",
+            outputs: "${{ github.event_name == 'pull_request' && 'type=docker,dest=/tmp/rust-provers.tar' || '' }}",
+            cache-from: "type=gha,scope=rust-provers",
+            cache-to: "type=gha,mode=max,scope=rust-provers",
+          },
+        },
+        {
+          name: "Load image for tests",
+          if: "github.event_name == 'pull_request'",
+          run: "docker load --input /tmp/rust-provers.tar",
+        },
+        {
+          name: "Run positive and negative controls",
+          if: "github.event_name == 'pull_request'",
+          env: {
+            ENGINE: "docker",
+          },
+          run: "source_tag=\"$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')\"\ndocker tag \"ghcr.io/${{ github.repository }}/rust-provers:$source_tag\" prover-images/rust-provers:candidate\nscripts/test-prover-images.sh rust-provers\n",
+        },
+        {
+          name: "Run positive and negative controls on published image",
+          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
+          env: {
+            ENGINE: "docker",
+          },
+          run: "docker pull \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\"\ndocker tag \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" prover-images/rust-provers:candidate\nscripts/test-prover-images.sh rust-provers\n",
+        },
+        {
+          name: "Attest published image",
+          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
+          uses: "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8", # v4.2.2
+          with: {
+            subject-name: "${{ steps.meta.outputs.name }}",
+            subject-digest: "${{ steps.build.outputs.digest }}",
+            push-to-registry: true,
+          },
+        },
+        {
+          name: "Report immutable image reference",
+          if: "steps.build.outputs.digest != ''",
+          run: "echo \"Published image: ${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" >> \"$GITHUB_STEP_SUMMARY\"\n",
+        },
+      ],
+    },
+    consumer-container: {
+      needs: "build-test",
+      if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
+      runs-on: "ubuntu-24.04",
+      container: {
+        image: "${{ needs.build-test.outputs.image }}@${{ needs.build-test.outputs.digest }}",
+        options: "--user 1001",
+      },
+      steps: [
+        {
+          uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", # v7.0.1
+          with: {
+            persist-credentials: false,
+          },
+        },
+        {
+          name: "Validate consumer runtime contract",
+          run: "test \"$(id -u)\" = 1001\ntest \"$HOME\" = /github/home\ntest \"$RUSTUP_HOME\" = /opt/rust/rustup\ntest \"$CARGO_HOME\" = /opt/rust/cargo\ntest \"$CREUSOT_DATA_HOME\" = /opt/creusot/data\ntest \"$XDG_CONFIG_HOME\" = /opt/creusot/config\ncargo creusot version | head -n1 | grep -Fx 'cargo-creusot 0.15.0'\nverus --version | grep -F 'Version: 0.2026.11.29.f823b28'\n",
+        },
+      ],
+    },
+  },
+}
