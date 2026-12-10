@@ -42,7 +42,7 @@ import { join } from "node:path";
 const WF = ".github/workflows";
 const LOCK = join(WF, "actions.lock");
 // `-?` matches the list-item form; see the header.
-const USES = /^\s*-?\s*uses:\s*([^\s#]+)/;
+const USES = /^\s*-?\s*uses:\s*(?:"([^"]+)"|'([^']+)'|([^\s#,}]+))/;
 const SHA = /@[a-f0-9]{40}$/;
 const EXEMPT_PREFIX = ["./", "$", "docker://"];
 
@@ -77,7 +77,7 @@ function main() {
     lines.forEach((line, i) => {
       const m = USES.exec(line);
       if (!m) return;
-      const ref = m[1];
+      const ref = m[1] ?? m[2] ?? m[3];
       if (EXEMPT_PREFIX.some((p) => ref.startsWith(p))) return;
       if (ref.includes("actions/github-script")) return;
       if (SHA.test(ref)) return;
