@@ -10,7 +10,7 @@
 #
 # Usage: test-prover-images.sh [agda|lean|rust-provers ...]
 #        (default: agda lean rust-provers; an image that is not built is a FAIL)
-# Env:   ENGINE  container engine, default podman (Podman, not Docker)
+# Env:   ENGINE  container engine (podman, docker, or nerdctl), default podman
 #        TAG     image tag, default candidate; image is prover-images/<name>:$TAG
 #        RUN_ARGS extra engine run args (e.g. a proxy for a sandbox); optional
 # Exit:  0 all controls behave; 1 a control misbehaved; 2 usage / no engine.
@@ -31,6 +31,17 @@ command -v "$ENGINE" >/dev/null 2>&1 || { echo "error: no container engine '$ENG
 
 images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rust-provers)
 fail=0
+
+# Podman calls this `image exists`; Docker and nerdctl expose `image inspect`.
+# Keep the check engine-aware so a successfully loaded Docker image is not
+# mistaken for a missing image before any proof control can run.
+image_exists() {
+    case "${ENGINE##*/}" in
+        podman) "$ENGINE" image exists "$1" >/dev/null 2>&1 ;;
+        docker|nerdctl) "$ENGINE" image inspect "$1" >/dev/null 2>&1 ;;
+        *) "$ENGINE" image inspect "$1" >/dev/null 2>&1 || "$ENGINE" image exists "$1" >/dev/null 2>&1 ;;
+    esac
+}
 
 # controls_for IMAGE → one control per line:
 #   label|fixture dir under tests/images/IMAGE|net|command run in /w|rejection regex
@@ -58,7 +69,7 @@ controls_for() {
 for name in "${images[@]}"; do
     img="prover-images/${name}:${TAG}"
     dir="$here/tests/images/$name"
-    if ! "$ENGINE" image exists "$img"; then
+    if ! image_exists "$img"; then
         echo "FAIL  $name: image $img not built"; fail=1; continue
     fi
     echo "== $name ($img) =="

@@ -59,7 +59,9 @@ jobs:
           failed=0
           for file in .github/workflows/*.yml .github/workflows/*.yaml; do
             [ -f "$file" ] || continue
-            if ! grep -q "^permissions:" "$file"; then
+            # Canonical KYAML serializes the top-level mapping inside braces,
+            # indenting its keys by two spaces; conventional YAML uses column 0.
+            if ! grep -Eq "^ {0,2}permissions:" "$file"; then
               echo "ERROR: $file missing top-level 'permissions:' declaration"
               failed=1
             fi
