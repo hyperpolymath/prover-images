@@ -8,7 +8,7 @@
 # negative, or a negative that fails for a reason other than the checker
 # rejecting the claim, is a FAIL.
 #
-# Usage: test-prover-images.sh [agda|lean|rocq|rust-provers ...]
+# Usage: test-prover-images.sh [agda|lean|rocq|rust-provers|aeneas ...]
 #        (default: agda lean rocq rust-provers; an image that is not built is a FAIL)
 #        rocq and rust-provers also check docker/podman/nerdctl client
 #        versions (client-only; no daemon or socket required), and
@@ -32,7 +32,7 @@ TAG="${TAG:-candidate}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 command -v "$ENGINE" >/dev/null 2>&1 || { echo "error: no container engine '$ENGINE'" >&2; exit 2; }
 
-images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rocq rust-provers)
+images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rocq rust-provers aeneas)
 fail=0
 
 # Podman calls this `image exists`; Docker and nerdctl expose `image inspect`.
@@ -67,7 +67,14 @@ controls_for() {
             echo "creusot positive|creusot-positive|net|cargo creusot|"
             echo "creusot negative|creusot-negative|net|cargo creusot|[Uu]nproved|[Pp]roof failed|[Ff]ailed to prove|✘"
             echo "verus positive|verus-positive|none|verus positive.rs|"
-            echo "verus negative|verus-negative|none|verus negative.rs|postcondition not satisfied" ;;
+            echo "verus negative|verus-negative|none|verus negative.rs|postcondition not satisfied"
+            echo "kani positive|.|none|kani kani-positive.rs|"
+            echo "kani negative|.|none|kani kani-negative.rs|VERIFICATION:- FAILED|assertion failed"
+            echo "prusti positive|.|none|prusti-rustc --crate-type=lib prusti-positive.rs|"
+            echo "prusti negative|.|none|prusti-rustc --crate-type=lib prusti-negative.rs|[Vv]erification error|overflow" ;;
+        aeneas)
+            echo "aeneas positive|positive|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_positive.llbc && grep -R add_one . --include=*.lean|"
+            echo "aeneas negative|negative|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_negative.llbc && grep -R add_one . --include=*.lean && printf 'theorem false_claim : (1:Nat) = 2 := rfl\n' >> AeneasNegative.lean && lean AeneasNegative.lean|type mismatch|not definitionally equal|error" ;;
         *) echo "error: unknown image '$1'" >&2; exit 2 ;;
     esac
 }
@@ -89,7 +96,7 @@ check_tools() {
     esac
     case "$1" in
         rust-provers)
-            if out="$("$ENGINE" run --rm --network=none "$img" bash -c "cargo --version" 2>&1)"; then
+            if out="$("$ENGINE" run --rm --network=none "$img" bash -c "cargo --version && cargo kani --version && test -x /opt/prusti/prusti-rustc && java -version" 2>&1)"; then
                 echo "PASS  $name tool: $out"
             else
                 echo "FAIL  $name cargo --version: $out"; fail=1
