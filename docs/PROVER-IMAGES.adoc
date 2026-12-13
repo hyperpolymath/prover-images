@@ -2,7 +2,7 @@
 :revdate: 2026-11-18
 
 Digest-pinned container images for the estate's proof checkers (theory: Agda,
-Rocq, Lean; and the Rust lane: Creusot, Verus), so a
+Rocq, Lean; and the Rust lane: Creusot, Verus, Kani, Prusti, Aeneas), so a
 proof receipt can name the image its checker ran in
 (`NAME[:TAG]@sha256:<64 hex>`, PROOF-POLICY §8.2 / PWG-1). Moved in from the
 untested handoff draft `docs/handoff/prover-images/` in
@@ -18,6 +18,8 @@ repository is published; nothing here has been pushed.
 | `agda` | `build/container/agda/Containerfile` | Debian `agda-bin 2.6.4.3-1+b2` from `snapshot.debian.org` timestamp `20261105T000000Z`
 | `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
 | `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.15.0 (tag `v0.15.0`, commit `fd4d85b2c237ef93147e99f6a0c04acfc89a6a17`, Pearlite) and Verus 0.2026.11.29.f823b28 (release zip, SHA256 `1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16`); Rust `nightly-2026-08-03` and `1.100.0`; rustup-init 1.29.3 SHA256-checked
+| `rust-provers` (Kani/Prusti) | same | Kani 0.68.0 release bundle SHA256 `32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3`, installer `--locked`; Prusti `v-2023-08-22-1715` (latest upstream release) SHA256 `edb5d6d411b9cc27df610e4be3dba8fe606c3fc31320dfc498b515e3c18a508b`, bundles Viper/Z3, Java 11+, Rust `nightly-2023-08-15` |
+| `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0; separate image, *unbuilt until CI runs it* |
 | `rocq` | `build/container/rocq/Containerfile` | Rocq 9.3.0 via opam (`rocq-prover`, `rocq-core=9.3.0`, OCaml 4.14.2), standard library only; *unbuilt until CI runs the committed file* (plan: link:proposals/rocq-image-plan.adoc[the Rocq plan])
 |===
 
@@ -139,7 +141,7 @@ crates.io downloads there); the rest is root-owned and world-readable.
 * Not run: running as a GitHub job `container:` (whether `--user root` is
   needed for `actions/checkout`), `hadolint`, `aarch64` (the pins are
   x86-64 only), any bofj-kitt proof, the Verus and Creusot toolchains on a
-  crate other than the two-line fixtures, Kani, Aeneas.
+  crate other than the two-line fixtures, Kani, Prusti and Aeneas controls are added with fixtures but are *not yet run*; do not cite them as evidence until CI builds the images and the controls behave.
 * Rebuild cost: the Creusot layer takes minutes and about 1.5 GB; any change
   above it in the Containerfile rebuilds it.
 
