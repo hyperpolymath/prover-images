@@ -98,7 +98,7 @@
           env: {
             ENGINE: "docker",
           },
-          run: "source_tag=\"$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')\"\ndocker tag \"ghcr.io/${{ github.repository }}/rust-provers:$source_tag\" prover-images/rust-provers:candidate\nscripts/test-prover-images.sh rust-provers\n",
+          run: "source_tag=\"$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')\"\ndocker tag \"ghcr.io/${{ github.repository }}/rust-provers:$source_tag\" prover-images/rust-provers:candidate\nbash scripts/test-prover-images.sh rust-provers\n",
         },
         {
           name: "Run positive and negative controls on published image",
@@ -106,7 +106,111 @@
           env: {
             ENGINE: "docker",
           },
-          run: "docker pull \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\"\ndocker tag \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" prover-images/rust-provers:candidate\nscripts/test-prover-images.sh rust-provers\n",
+          run: "docker pull \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\"\ndocker tag \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" prover-images/rust-provers:candidate\nbash scripts/test-prover-images.sh rust-provers\n",
+        },
+        {
+          name: "Attest published image",
+          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
+          uses: "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8", # v4.2.2
+          with: {
+            subject-name: "${{ steps.meta.outputs.name }}",
+            subject-digest: "${{ steps.build.outputs.digest }}",
+            push-to-registry: true,
+          },
+        },
+        {
+          name: "Report immutable image reference",
+          if: "steps.build.outputs.digest != ''",
+          run: "echo \"Published image: ${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" >> \"$GITHUB_STEP_SUMMARY\"\n",
+        },
+      ],
+    },
+    build-test-other: {
+      name: "build-test (${{ matrix.image }})",
+      strategy: {
+        fail-fast: false,
+        matrix: {
+          include: [
+            { image: "agda" },
+            { image: "lean" },
+            { image: "rocq" },
+            { image: "aeneas" },
+          ],
+        },
+      },
+      runs-on: "ubuntu-24.04",
+      timeout-minutes: 90,
+      permissions: {
+        contents: "read",
+        packages: "write",
+        attestations: "write",
+        id-token: "write",
+      },
+      steps: [
+        {
+          uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", # v7.0.1
+          with: {
+            persist-credentials: false,
+          },
+        },
+        {
+          name: "Set up Buildx",
+          uses: "docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f", # v3
+        },
+        {
+          name: "Image metadata",
+          id: "meta",
+          uses: "docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051", # v5
+          with: {
+            images: "ghcr.io/${{ github.repository }}/${{ matrix.image }}",
+            tags: "type=sha,format=long",
+          },
+        },
+        {
+          name: "Login to GHCR (trusted main push only)",
+          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
+          uses: "docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9", # v3
+          with: {
+            registry: "ghcr.io",
+            username: "${{ github.actor }}",
+            password: "${{ secrets.GITHUB_TOKEN }}",
+          },
+        },
+        {
+          name: "Build committed Containerfile",
+          id: "build",
+          uses: "docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8", # v6
+          with: {
+            context: ".",
+            file: "build/container/${{ matrix.image }}/Containerfile",
+            platforms: "linux/amd64",
+            push: "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images' }}",
+            tags: "${{ steps.meta.outputs.tags }}",
+            outputs: "${{ github.event_name == 'pull_request' && format('type=docker,dest=/tmp/{0}.tar', matrix.image) || '' }}",
+            cache-from: "type=gha,scope=${{ matrix.image }}",
+            cache-to: "type=gha,mode=max,scope=${{ matrix.image }}",
+          },
+        },
+        {
+          name: "Load image for tests",
+          if: "github.event_name == 'pull_request'",
+          run: "docker load --input /tmp/${{ matrix.image }}.tar",
+        },
+        {
+          name: "Run positive and negative controls",
+          if: "github.event_name == 'pull_request'",
+          env: {
+            ENGINE: "docker",
+          },
+          run: "source_tag=\"$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')\"\ndocker tag \"ghcr.io/${{ github.repository }}/${{ matrix.image }}:$source_tag\" \"prover-images/${{ matrix.image }}:candidate\"\nbash scripts/test-prover-images.sh \"${{ matrix.image }}\"\n",
+        },
+        {
+          name: "Run positive and negative controls on published image",
+          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
+          env: {
+            ENGINE: "docker",
+          },
+          run: "docker pull \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\"\ndocker tag \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" \"prover-images/${{ matrix.image }}:candidate\"\nbash scripts/test-prover-images.sh \"${{ matrix.image }}\"\n",
         },
         {
           name: "Attest published image",
