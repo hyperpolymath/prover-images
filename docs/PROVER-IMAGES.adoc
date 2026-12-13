@@ -19,7 +19,7 @@ repository is published; nothing here has been pushed.
 | `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
 | `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.15.0 (tag `v0.15.0`, commit `fd4d85b2c237ef93147e99f6a0c04acfc89a6a17`, Pearlite) and Verus 0.2026.11.29.f823b28 (release zip, SHA256 `1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16`); Rust `nightly-2026-08-03` and `1.100.0`; rustup-init 1.29.3 SHA256-checked
 | `rust-provers` (Kani/Prusti) | same | Kani 0.68.0 release bundle SHA256 `32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3`, installer `--locked`; Prusti `v-2023-08-22-1715` (latest upstream release) SHA256 `edb5d6d411b9cc27df610e4be3dba8fe606c3fc31320dfc498b515e3c18a508b`, bundles Viper/Z3, Java 11+, Rust `nightly-2023-08-15` |
-| `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0; separate image, *unbuilt until CI runs it* |
+| `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0, Lean 4.35.0 checker for the negative control; separate image, *unbuilt until CI runs it* |
 | `rocq` | `build/container/rocq/Containerfile` | Rocq 9.3.0 via opam (`rocq-prover`, `rocq-core=9.3.0`, OCaml 4.14.2), standard library only; *unbuilt until CI runs the committed file* (plan: link:proposals/rocq-image-plan.adoc[the Rocq plan])
 |===
 
@@ -147,21 +147,23 @@ crates.io downloads there); the rest is root-owned and world-readable.
 
 === CI, publication and consumer contract
 
-`.github/workflows/prover-images.yml` builds the committed Containerfile with
-Buildx on `ubuntu-24.04` for `linux/amd64`, then runs the existing four controls
-(positive and negative Creusot and Verus). Only a push to this repository's
-`main` can publish; pull requests build and test without registry credentials.
-The workflow uses the per-run `GITHUB_TOKEN` with `packages: write` only in the
-build job, and attaches GitHub build-provenance attestation to a successful
-published digest. The workflow summary reports the immutable reference. The
-consumer-style `container:` job runs on trusted main pushes against that exact
-digest and verifies checkout, uid 1001, GitHub Actions' `/github/home`, the
-four documented environment paths, and both checker versions.
+`.github/workflows/prover-images.yml` builds every committed prover
+Containerfile (`rust-provers`, `agda`, `lean`, `rocq`, `aeneas`) with Buildx
+on `ubuntu-24.04` for `linux/amd64`, then runs each image's positive and
+negative controls. Only a push to this repository's `main` can publish; pull
+requests build and test without registry credentials. The workflow uses the
+per-run `GITHUB_TOKEN` with `packages: write` only in the build jobs, and
+attaches GitHub build-provenance attestation to each successful published
+digest. Each workflow summary reports that image's immutable reference. The
+consumer-style `container:` job runs on trusted main pushes against the exact
+`rust-provers` digest and verifies checkout, uid 1001, GitHub Actions'
+`/github/home`, the four documented environment paths, and checker versions;
+the other images are not yet consumer-container verified.
 
 Consumer reference format (never use a floating tag):
 
 ----
-ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:<64-hex-digest>
+ghcr.io/hyperpolymath/prover-images/<image>@sha256:<64-hex-digest>
 ----
 
 The GHCR package must be public for anonymous consumers, or explicitly grant
@@ -171,10 +173,9 @@ workflow to publish. Supported architecture is x86_64 Linux (`linux/amd64`);
 there is no arm64 claim. The exact digest is emitted in the successful publish
 run's summary and must be copied into downstream workflows.
 
-The workflow has been added but has not yet run in this branch; therefore no
-unmodified CI build, proof-control run, consumer-style job, publication, or
-attestation is claimed as passed. The image is not yet certified ready for
-consumption. Existing caveats remain: apt follows live Debian trixie, the opam
+Until a pull-request run and then a main-push run succeed, no unmodified CI
+build, proof-control run, consumer-style job, publication, or attestation is
+claimed as passed, and no image is certified ready for consumption. Existing caveats remain: apt follows live Debian trixie, the opam
 repository index and Rust channel manifests are not immutable inputs, and
 Creusot's controls require crates.io network access. Thus digest pinning gives
 an immutable deployed image, but rebuilds are not byte-for-byte reproducible.
@@ -251,21 +252,6 @@ Never mount a socket merely because the client exists; mount the
 narrowest (rootless where possible) socket, for the shortest time, and
 record in the proof receipt which engine and socket class were used.
 
-
-== Proposed workflow update (not yet landed)
-
-The connector cannot write `.github/workflows/` (403), so the Rocq CI job
-is recorded here for a maintainer with workflow permission to land as
-`.github/workflows/prover-images.yml`: add `rocq-build-test` (same
-Buildx build/test/publish/attest pattern as `build-test`, with
-`rocq` substituted for `rust-provers`, image
-`ghcr.io/hyperpolymath/prover-images/rocq`, controls via
-`scripts/test-prover-images.sh rocq`) and `rocq-consumer-container`
-(needs `rocq-build-test`, uid 1001, checks `rocq --version`,
-`docker --version`, `podman --version`, `nerdctl --version`); also add
-`cargo --version` and the three client versions to the existing
-rust-provers consumer job. Until that lands and runs green on a PR and
-on main, the Rocq image is unbuilt and unpublished.
 
 
 == PWG-1 meta-checker (class one)

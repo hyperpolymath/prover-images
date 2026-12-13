@@ -7,12 +7,14 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 ARG AENEAS_COMMIT=b89ab1eb38812ae8d668fae9974bbb92ca3eb37f
 ARG CHARON_COMMIT=f981ec142c425fd41aa6b1087112af0cb55c9409
 ARG OCAML_VERSION=5.3.0
+ARG LEAN_VERSION=4.35.0
+ARG LEAN_SHA256=7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d
 ARG RUSTUP_VERSION=1.29.3
 ARG RUSTUP_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
 ENV RUSTUP_HOME=/opt/rust/rustup CARGO_HOME=/opt/rust/cargo OPAMROOT=/opt/opam OPAMYES=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
 RUN set -eu; apt-get update; apt-get install --no-install-recommends -y \
       ca-certificates curl git bash build-essential pkg-config unzip patch m4 bzip2 \
-      libgmp-dev zlib1g-dev opam rsync python3; \
+      libgmp-dev libgmp10 zlib1g-dev opam rsync python3 zstd; \
     apt-get clean; rm -rf /var/lib/apt/lists/*
 RUN set -eu; \
     curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output /tmp/rustup-init \
@@ -21,7 +23,7 @@ RUN set -eu; \
     chmod +x /tmp/rustup-init; \
     /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain none; \
     rm /tmp/rustup-init; chmod -R a+rX /opt/rust
-ENV PATH="/opt/rust/cargo/bin:/opt/aeneas/bin:/opt/aeneas/charon/bin:${PATH}"
+ENV PATH="/opt/rust/cargo/bin:/opt/aeneas/bin:/opt/aeneas/charon/bin:/opt/lean-${LEAN_VERSION}-linux/bin:${PATH}"
 RUN set -eu; \
     git clone --quiet https://github.com/AeneasVerif/aeneas /opt/aeneas; \
     cd /opt/aeneas; git checkout --quiet "${AENEAS_COMMIT}"; \
@@ -38,15 +40,26 @@ RUN set -eu; \
     opam clean --all-switches --download-cache --logs --repo-cache; \
     rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git; \
     chmod -R a+rX /opt/aeneas /opt/opam
+# Lean is included so the negative control can prove the checker rejects a
+# false theorem; Aeneas translation alone is not a proof check. Same pinned
+# archive as build/container/lean.
+RUN set -eu; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/lean.tar.zst \
+      "https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/lean-${LEAN_VERSION}-linux.tar.zst"; \
+    echo "${LEAN_SHA256}  /tmp/lean.tar.zst" | sha256sum --check --strict; \
+    tar --zstd -xf /tmp/lean.tar.zst -C /opt; \
+    rm /tmp/lean.tar.zst; chmod -R a+rX "/opt/lean-${LEAN_VERSION}-linux"
 RUN useradd --create-home --uid 1001 --user-group prover
 RUN chown prover:prover /opt/rust/cargo
 USER prover
 WORKDIR /home/prover
-RUN aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null
+RUN aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null; lean --version | grep -F "version ${LEAN_VERSION},"
 LABEL org.opencontainers.image.title="prover-images/aeneas" \
       org.opencontainers.image.description="Aeneas ${AENEAS_COMMIT} + Charon ${CHARON_COMMIT} for Rust-to-Lean functional translation" \
       org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
       org.opencontainers.image.licenses="MPL-2.0" \
-      io.hyperpolymath.checker="aeneas,charon" \
+      io.hyperpolymath.checker="aeneas,charon,lean" \
       io.hyperpolymath.checker.aeneas.commit="${AENEAS_COMMIT}" \
-      io.hyperpolymath.checker.charon.commit="${CHARON_COMMIT}"
+      io.hyperpolymath.checker.charon.commit="${CHARON_COMMIT}" \
+      io.hyperpolymath.checker.lean.version="${LEAN_VERSION}"

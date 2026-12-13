@@ -74,7 +74,7 @@ controls_for() {
             echo "prusti negative|.|none|prusti-rustc --crate-type=lib prusti-negative.rs|[Vv]erification error|overflow" ;;
         aeneas)
             echo "aeneas positive|positive|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_positive.llbc && grep -R add_one . --include=*.lean|"
-            echo "aeneas negative|negative|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_negative.llbc && grep -R add_one . --include=*.lean && printf 'theorem false_claim : (1:Nat) = 2 := rfl\n' >> AeneasNegative.lean && lean AeneasNegative.lean|type mismatch|not definitionally equal|error" ;;
+            echo "aeneas negative|negative|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_negative.llbc && grep -R add_one . --include=*.lean && printf 'theorem false_claim : (1:Nat) = 2 := rfl\n' > FalseClaim.lean && lean FalseClaim.lean|type mismatch|not definitionally equal" ;;
         *) echo "error: unknown image '$1'" >&2; exit 2 ;;
     esac
 }
