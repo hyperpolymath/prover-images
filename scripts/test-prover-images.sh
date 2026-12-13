@@ -8,8 +8,11 @@
 # negative, or a negative that fails for a reason other than the checker
 # rejecting the claim, is a FAIL.
 #
-# Usage: test-prover-images.sh [agda|lean|rust-provers ...]
-#        (default: agda lean rust-provers; an image that is not built is a FAIL)
+# Usage: test-prover-images.sh [agda|lean|rocq|rust-provers ...]
+#        (default: agda lean rocq rust-provers; an image that is not built is a FAIL)
+#        rocq and rust-provers also check docker/podman/nerdctl client
+#        versions (client-only; no daemon or socket required), and
+#        rust-provers checks cargo --version.
 # Env:   ENGINE  container engine (podman, docker, or nerdctl), default podman
 #        TAG     image tag, default candidate; image is prover-images/<name>:$TAG
 #        RUN_ARGS extra engine run args (e.g. a proxy for a sandbox); optional
@@ -29,7 +32,7 @@ TAG="${TAG:-candidate}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 command -v "$ENGINE" >/dev/null 2>&1 || { echo "error: no container engine '$ENGINE'" >&2; exit 2; }
 
-images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rust-provers)
+images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rocq rust-provers)
 fail=0
 
 # Podman calls this `image exists`; Docker and nerdctl expose `image inspect`.
@@ -57,12 +60,46 @@ controls_for() {
         lean)
             echo "positive|.|none|lean Positive.lean|"
             echo "negative|.|none|lean Negative.lean|type mismatch|The rfl tactic|not definitionally equal|error" ;;
+        rocq)
+            echo "positive|.|none|rocq compile Positive.v|"
+            echo "negative|.|none|rocq compile Negative.v|Unable to unify|Cannot " ;;
         rust-provers)
             echo "creusot positive|creusot-positive|net|cargo creusot|"
             echo "creusot negative|creusot-negative|net|cargo creusot|[Uu]nproved|[Pp]roof failed|[Ff]ailed to prove|✘"
             echo "verus positive|verus-positive|none|verus positive.rs|"
             echo "verus negative|verus-negative|none|verus negative.rs|postcondition not satisfied" ;;
         *) echo "error: unknown image '$1'" >&2; exit 2 ;;
+    esac
+}
+
+
+# Client/tool conformance: versions only, no daemon, socket or network.
+# A missing client is a FAIL, so "available when needed" is checked, not hoped.
+check_tools() {
+    case "$1" in
+        rocq|rust-provers)
+            for spec in "docker --version|26.1.5" "podman --version|5.4.2" "nerdctl --version|2.4.3"; do
+                cmd="${spec%%|*}"; want="${spec#*|}"
+                if out="$("$ENGINE" run --rm --network=none "$img" bash -c "$cmd" 2>&1)" && printf '%s' "$out" | grep -Fq "$want"; then
+                    echo "PASS  $name client: $out"
+                else
+                    echo "FAIL  $name client '$cmd' (wanted $want): $out"; fail=1
+                fi
+            done ;;
+    esac
+    case "$1" in
+        rust-provers)
+            if out="$("$ENGINE" run --rm --network=none "$img" bash -c "cargo --version" 2>&1)"; then
+                echo "PASS  $name tool: $out"
+            else
+                echo "FAIL  $name cargo --version: $out"; fail=1
+            fi ;;
+        rocq)
+            if out="$("$ENGINE" run --rm --network=none "$img" bash -c "rocq --version" 2>&1)" && printf '%s' "$out" | grep -Fq "9.3.0"; then
+                echo "PASS  $name tool: $out"
+            else
+                echo "FAIL  $name rocq --version: $out"; fail=1
+            fi ;;
     esac
 }
 
@@ -73,6 +110,7 @@ for name in "${images[@]}"; do
         echo "FAIL  $name: image $img not built"; fail=1; continue
     fi
     echo "== $name ($img) =="
+    check_tools "$name"
     controls="$(controls_for "$name")" || exit 2
     while IFS= read -r line; do
         # The regex may itself contain '|', so split off only the first four fields.

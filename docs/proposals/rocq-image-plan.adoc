@@ -3,7 +3,7 @@
 
 Owner ruling 2026-11-18: this repository holds images for all three theory
 provers the proof policy names (Agda, Rocq, Lean without Mathlib). Rocq is
-added after Agda and Lean. *Status: plan only; nothing built or run.*
+added after Agda and Lean. *Status: implemented 2026-12-13 as `build/container/rocq/Containerfile` (default arm (b)) with fixtures and a test arm; not yet built or run — first CI build must confirm before any digest is cited.*
 
 == What to pin
 
