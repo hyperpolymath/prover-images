@@ -215,6 +215,16 @@ with host containerd v1.7 or later). `scripts/test-prover-images.sh`
 checks all three client versions plus `cargo --version` /
 `rocq --version`, with `--network=none` and no daemon.
 
+*Preferred path: rootless, daemonless Podman.* Owner preference
+2026-12-13 is to handle containers with Podman and avoid a daemon where
+possible. Host requirements: Podman installed on the host (or user
+namespaces permitted so Podman can run rootless inside the image),
+`/etc/subuid` and `/etc/subgid` ranges for the user, cgroup v2
+(delegation recommended), and `uidmap`/`fuse-overlayfs`/`slirp4netns`
+(included in the images). With that, `podman build`/`podman run` need
+no daemon and no socket mount at all; the docker and nerdctl clients
+are fallbacks for hosts that only offer those engines.
+
 *Client availability is not daemon access.* No Docker daemon is installed
 or started, and privileged Docker-in-Docker is not required or default.
 A client can do nothing until the operator deliberately grants a socket,
