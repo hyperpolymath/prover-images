@@ -18,10 +18,10 @@ repository is published; nothing here has been pushed.
 | `agda` | `build/container/agda/Containerfile` | Debian `agda-bin 2.6.4.3-1+b2` from `snapshot.debian.org` timestamp `20261105T000000Z`
 | `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
 | `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.15.0 (tag `v0.15.0`, commit `fd4d85b2c237ef93147e99f6a0c04acfc89a6a17`, Pearlite) and Verus 0.2026.11.29.f823b28 (release zip, SHA256 `1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16`); Rust `nightly-2026-08-03` and `1.100.0`; rustup-init 1.29.3 SHA256-checked
-| `rocq` | not yet built | see link:proposals/rocq-image-plan.adoc[the Rocq plan]
+| `rocq` | `build/container/rocq/Containerfile` | Rocq 9.3.0 via opam (`rocq-prover`, `rocq-core=9.3.0`, OCaml 4.14.2), standard library only; *unbuilt until CI runs the committed file* (plan: link:proposals/rocq-image-plan.adoc[the Rocq plan])
 |===
 
-All three Containerfiles use base `debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2`
+All four Containerfiles use base `debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2`
 and end as the non-root user `prover` (uid 1001). Tests live in `tests/images/`
 and run with `scripts/test-prover-images.sh` (Podman; `ENGINE` overrides).
 
@@ -48,7 +48,7 @@ and run with `scripts/test-prover-images.sh` (Podman; `ENGINE` overrides).
 
 == Not done / next
 
-. Rocq image (plan linked above), owner ruling 2026-11-18: after Agda and Lean.
+. Rocq image: Containerfile, fixtures and test arm added 2026-12-13; first CI build, positive/negative controls, publication and digest still to be confirmed. Do not cite a Rocq digest until that run succeeds.
 . CI: the draft `build.yml` (build, smoke test, push to
   `ghcr.io/hyperpolymath/prover-images/<name>`, print digest, attest) and
   `dependabot.yml` are in the resource-algebra draft and are *not* wired here:
@@ -201,3 +201,93 @@ requested.
   `docs/AFFIRMATION.adoc` still carry the old one-line description. The
   chora-registry (`gv-clade-index`) and `standards` entries for this
   repository likely need the same wording: a cross-repo item.
+
+
+== Engine clients and sockets (docker, podman, nerdctl)
+
+Owner ruling 2026-12-13: all three container-engine clients must be
+available in the `rocq` and `rust-provers` images so an agent working in
+them can use whichever engine a situation offers. Pins: Debian trixie
+`docker-cli 26.1.5+dfsg1-9+deb13u1+b1` and `podman 5.4.2+ds1-2+b2`
+(exact package versions; the build fails loudly if superseded), and
+nerdctl 2.4.3 minimal tarball, SHA-256 checked (client only, compatible
+with host containerd v1.7 or later). `scripts/test-prover-images.sh`
+checks all three client versions plus `cargo --version` /
+`rocq --version`, with `--network=none` and no daemon.
+
+*Preferred path: rootless, daemonless Podman.* Owner preference
+2026-12-13 is to handle containers with Podman and avoid a daemon where
+possible. Host requirements: Podman installed on the host (or user
+namespaces permitted so Podman can run rootless inside the image),
+`/etc/subuid` and `/etc/subgid` ranges for the user, cgroup v2
+(delegation recommended), and `uidmap`/`fuse-overlayfs`/`slirp4netns`
+(included in the images). With that, `podman build`/`podman run` need
+no daemon and no socket mount at all; the docker and nerdctl clients
+are fallbacks for hosts that only offer those engines.
+
+*Client availability is not daemon access.* No Docker daemon is installed
+or started, and privileged Docker-in-Docker is not required or default.
+A client can do nothing until the operator deliberately grants a socket,
+and that grant is the security decision:
+
+* Docker: mount the host socket (`-v /var/run/docker.sock:/var/run/docker.sock`)
+  only for a trusted task. Socket access is effectively host root.
+  Prefer a rootless Docker socket (`$XDG_RUNTIME_DIR/docker.sock`) where
+  available, and remove the mount when the task ends.
+* Podman: prefer the rootless user socket
+  (`$XDG_RUNTIME_DIR/podman/podman.sock`, `podman system service` on the
+  host) or run Podman rootless inside the image where the host permits
+  user namespaces (`uidmap`, `fuse-overlayfs` and `slirp4netns` are
+  included for that case). No daemon is needed for local Podman use.
+* nerdctl/containerd: mount the host containerd socket
+  (`/run/containerd/containerd.sock`, or the rootless
+  `$XDG_RUNTIME_DIR/containerd-rootless/containerd.sock`) and pass
+  `--address` if it is not at the default path. Rootful containerd socket
+  access is likewise host-root-equivalent.
+
+Never mount a socket merely because the client exists; mount the
+narrowest (rootless where possible) socket, for the shortest time, and
+record in the proof receipt which engine and socket class were used.
+
+
+== Proposed workflow update (not yet landed)
+
+The connector cannot write `.github/workflows/` (403), so the Rocq CI job
+is recorded here for a maintainer with workflow permission to land as
+`.github/workflows/prover-images.yml`: add `rocq-build-test` (same
+Buildx build/test/publish/attest pattern as `build-test`, with
+`rocq` substituted for `rust-provers`, image
+`ghcr.io/hyperpolymath/prover-images/rocq`, controls via
+`scripts/test-prover-images.sh rocq`) and `rocq-consumer-container`
+(needs `rocq-build-test`, uid 1001, checks `rocq --version`,
+`docker --version`, `podman --version`, `nerdctl --version`); also add
+`cargo --version` and the three client versions to the existing
+rust-provers consumer job. Until that lands and runs green on a PR and
+on main, the Rocq image is unbuilt and unpublished.
+
+
+== PWG-1 meta-checker (class one)
+
+Mathesis (`hyperpolymath/mathesis`) is the separate estate-architecture
+repository for mathematics: it derives Proof Witness Grades from
+home-repository receipts and does not assert them. `PWG-1` is the
+strongest class (PROOF-POLICY §8): `PWG-2ii` — Agda proof plus Rocq and
+Lean recheck legs, both `RECONCILED` — plus every counted witness
+(Agda, Rocq, Lean) has a current receipt from a headless, isolated,
+digest-pinned checker run on the exact source commit.
+
+prover-images previously supplied the checker images but had no
+meta-checker for that class-one condition. `scripts/check-pwg1-receipt.sh`
+now fail-closed verifies a receipt: all three witnesses present, each
+image `ghcr.io/hyperpolymath/prover-images/<witness>@sha256:<64 hex>`
+(never a floating tag), all on the same source commit, Rocq/Lean legs
+`RECONCILED`. Fixtures in `tests/pwg1/` (positive and floating-tag
+negative). It does not assign the grade: the canon receipt reader
+(PROOF-POLICY §8.5.1) and the Mathesis claims registry derive it.
+
+Metamath is a different thing: a foundation-diverse witness
+(PROOF-POLICY §8.3, `+foundation-diverse` tag; Tier 2 in the estate
+prover tiers), not the PWG-1 meta-checker. No Metamath image exists in
+this repository yet; adding one (pinned `metamath/metamath-exe` commit,
+positive/negative `.mm` controls, same non-root pattern) is a separate
+follow-up and must not be conflated with PWG-1 receipt verification.

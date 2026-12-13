@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Rocq 9.3.0 (standard library only; no MathComp) for PROOF-POLICY receipts,
+# following docs/proposals/rocq-image-plan.adoc default arm (b): same pinned
+# Debian base as agda/lean/rust-provers, Rocq installed from opam.
+# UNBUILT until CI runs this committed file; see docs/PROVER-IMAGES.adoc.
+#
+# Container-engine clients (docker, podman, nerdctl) are included so an agent
+# running in this image can drive a host engine when the operator explicitly
+# mounts a socket. Clients are not daemons: no Docker daemon is installed or
+# started, and privileged Docker-in-Docker is NOT the default. Socket access
+# is host-root-equivalent for Docker/containerd and must be granted
+# deliberately (see docs/PROVER-IMAGES.adoc, "Engine clients and sockets").
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+ARG ROCQ_VERSION=9.3.0
+ARG OCAML_VERSION=4.14.2
+# Debian trixie amd64 package pins (live archive; exact versions fail loudly
+# if superseded, rather than silently drifting).
+ARG DOCKER_CLI_PKG=26.1.5+dfsg1-9+deb13u1+b1
+ARG PODMAN_PKG=5.4.2+ds1-2+b2
+# nerdctl minimal release (client only; no containerd/runc bundle), SHA-256
+# checked. Compatible with containerd v1.7 or later on the host.
+ARG NERDCTL_VERSION=2.4.3
+ARG NERDCTL_SHA256=d1a82bae6efc4f69bc00e891d958ff7b477b51d4b3c07ea257c00f35acfa1ddd
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+    OPAMROOT=/opt/opam \
+    PATH="/opt/rocq/bin:${PATH}"
+
+RUN set -eu; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl git bash grep sed findutils coreutils \
+      build-essential pkg-config autoconf unzip patch m4 bzip2 \
+      libgmp-dev zlib1g-dev opam rsync \
+      "docker-cli=${DOCKER_CLI_PKG}" "podman=${PODMAN_PKG}" \
+      uidmap fuse-overlayfs slirp4netns; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+
+# nerdctl client only.
+RUN set -eu; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/nerdctl.tar.gz \
+      "https://github.com/containerd/nerdctl/releases/download/v${NERDCTL_VERSION}/nerdctl-${NERDCTL_VERSION}-linux-amd64.tar.gz"; \
+    echo "${NERDCTL_SHA256}  /tmp/nerdctl.tar.gz" | sha256sum --check --strict; \
+    tar -xzf /tmp/nerdctl.tar.gz -C /usr/local/bin nerdctl; \
+    rm /tmp/nerdctl.tar.gz; \
+    chmod a+rx /usr/local/bin/nerdctl
+
+# Rocq from opam into a system-wide switch at /opt/rocq, so the non-root
+# user and GitHub job containers (HOME=/github/home) can run it. The opam
+# repository index is not pinned (same caveat as rust-provers); the Rocq and
+# OCaml versions are exact.
+RUN set -eu; \
+    export OPAMYES=1; \
+    opam init -y --bare --disable-sandboxing; \
+    opam switch create /opt/rocq "ocaml-base-compiler.${OCAML_VERSION}"; \
+    eval "$(opam env --switch=/opt/rocq --set-switch)"; \
+    opam repo add rocq-released https://rocq-prover.org/opam/released; \
+    opam update; \
+    opam install -y rocq-prover "rocq-core=${ROCQ_VERSION}"; \
+    opam clean --all-switches --download-cache --logs --repo-cache; \
+    rm -rf /root/.opam /root/.cache /tmp/*; \
+    chmod -R a+rX /opt/rocq /opt/opam
+
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+
+# Smoke tests as the non-root user: checker and all three engine clients.
+# `docker --version`/`nerdctl --version` are client-only and need no daemon.
+RUN rocq --version | grep -F "${ROCQ_VERSION}" \
+ && docker --version | grep -F "26.1.5" \
+ && podman --version | grep -F "5.4.2" \
+ && nerdctl --version | grep -F "${NERDCTL_VERSION}"
+
+LABEL org.opencontainers.image.title="prover-images/rocq" \
+      org.opencontainers.image.description="Rocq ${ROCQ_VERSION} (standard library only) plus docker/podman/nerdctl clients for digest-pinned proof receipts" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.licenses="MPL-2.0" \
+      org.opencontainers.image.version="${ROCQ_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="rocq" \
+      io.hyperpolymath.checker.version="${ROCQ_VERSION}" \
+      io.hyperpolymath.engine-clients="docker,podman,nerdctl"
