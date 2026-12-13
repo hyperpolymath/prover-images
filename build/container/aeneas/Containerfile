@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MPL-2.0
+# Aeneas + Charon, separate image: OCaml 5 / opam and Charon's pinned
+# nightly conflict with the rust-provers toolchains. Aeneas has no upstream
+# releases, so both Aeneas and Charon are pinned by commit (Charon via
+# Aeneas's own charon-pin file, checked below). Unbuilt until CI runs it.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+ARG AENEAS_COMMIT=b89ab1eb38812ae8d668fae9974bbb92ca3eb37f
+ARG CHARON_COMMIT=f981ec142c425fd41aa6b1087112af0cb55c9409
+ARG OCAML_VERSION=5.3.0
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+ENV RUSTUP_HOME=/opt/rust/rustup CARGO_HOME=/opt/rust/cargo OPAMROOT=/opt/opam OPAMYES=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
+RUN set -eu; apt-get update; apt-get install --no-install-recommends -y \
+      ca-certificates curl git bash build-essential pkg-config unzip patch m4 bzip2 \
+      libgmp-dev zlib1g-dev opam rsync python3; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+RUN set -eu; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output /tmp/rustup-init \
+      "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"; \
+    echo "${RUSTUP_SHA256}  /tmp/rustup-init" | sha256sum --check --strict; \
+    chmod +x /tmp/rustup-init; \
+    /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain none; \
+    rm /tmp/rustup-init; chmod -R a+rX /opt/rust
+ENV PATH="/opt/rust/cargo/bin:/opt/aeneas/bin:/opt/aeneas/charon/bin:${PATH}"
+RUN set -eu; \
+    git clone --quiet https://github.com/AeneasVerif/aeneas /opt/aeneas; \
+    cd /opt/aeneas; git checkout --quiet "${AENEAS_COMMIT}"; \
+    test "$(git rev-parse HEAD)" = "${AENEAS_COMMIT}"; \
+    grep -Fx "${CHARON_COMMIT}" charon-pin; \
+    opam init -y --bare --disable-sandboxing; \
+    opam switch create "${OCAML_VERSION}"; \
+    eval "$(opam env)"; \
+    opam install src --deps-only --with-test -y; \
+    make setup-charon; \
+    test "$(git -C charon rev-parse HEAD)" = "${CHARON_COMMIT}"; \
+    make; \
+    test -x bin/aeneas; test -x charon/bin/charon; \
+    opam clean --all-switches --download-cache --logs --repo-cache; \
+    rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git; \
+    chmod -R a+rX /opt/aeneas /opt/opam
+RUN useradd --create-home --uid 1001 --user-group prover
+RUN chown prover:prover /opt/rust/cargo
+USER prover
+WORKDIR /home/prover
+RUN aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null
+LABEL org.opencontainers.image.title="prover-images/aeneas" \
+      org.opencontainers.image.description="Aeneas ${AENEAS_COMMIT} + Charon ${CHARON_COMMIT} for Rust-to-Lean functional translation" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.licenses="MPL-2.0" \
+      io.hyperpolymath.checker="aeneas,charon" \
+      io.hyperpolymath.checker.aeneas.commit="${AENEAS_COMMIT}" \
+      io.hyperpolymath.checker.charon.commit="${CHARON_COMMIT}"
