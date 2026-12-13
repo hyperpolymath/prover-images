@@ -1,0 +1,326 @@
+diff --git a/.github/workflows/prover-images.yml b/.github/workflows/prover-images.yml
+index d1bc3d6..65e81d2 100644
+--- a/.github/workflows/prover-images.yml
++++ b/.github/workflows/prover-images.yml
+@@ -98,7 +98,7 @@
+           env: {
+             ENGINE: "docker",
+           },
+-          run: "source_tag=\"$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')\"\ndocker tag \"ghcr.io/${{ github.repository }}/rust-provers:$source_tag\" prover-images/rust-provers:candidate\nscripts/test-prover-images.sh rust-provers\n",
++          run: "source_tag=\"$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')\"\ndocker tag \"ghcr.io/${{ github.repository }}/rust-provers:$source_tag\" prover-images/rust-provers:candidate\nbash scripts/test-prover-images.sh rust-provers\n",
+         },
+         {
+           name: "Run positive and negative controls on published image",
+@@ -106,7 +106,111 @@
+           env: {
+             ENGINE: "docker",
+           },
+-          run: "docker pull \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\"\ndocker tag \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" prover-images/rust-provers:candidate\nscripts/test-prover-images.sh rust-provers\n",
++          run: "docker pull \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\"\ndocker tag \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" prover-images/rust-provers:candidate\nbash scripts/test-prover-images.sh rust-provers\n",
++        },
++        {
++          name: "Attest published image",
++          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
++          uses: "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8", # v4.2.2
++          with: {
++            subject-name: "${{ steps.meta.outputs.name }}",
++            subject-digest: "${{ steps.build.outputs.digest }}",
++            push-to-registry: true,
++          },
++        },
++        {
++          name: "Report immutable image reference",
++          if: "steps.build.outputs.digest != ''",
++          run: "echo \"Published image: ${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" >> \"$GITHUB_STEP_SUMMARY\"\n",
++        },
++      ],
++    },
++    build-test-other: {
++      name: "build-test (${{ matrix.image }})",
++      strategy: {
++        fail-fast: false,
++        matrix: {
++          include: [
++            { image: "agda" },
++            { image: "lean" },
++            { image: "rocq" },
++            { image: "aeneas" },
++          ],
++        },
++      },
++      runs-on: "ubuntu-24.04",
++      timeout-minutes: 90,
++      permissions: {
++        contents: "read",
++        packages: "write",
++        attestations: "write",
++        id-token: "write",
++      },
++      steps: [
++        {
++          uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", # v7.0.1
++          with: {
++            persist-credentials: false,
++          },
++        },
++        {
++          name: "Set up Buildx",
++          uses: "docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f", # v3
++        },
++        {
++          name: "Image metadata",
++          id: "meta",
++          uses: "docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051", # v5
++          with: {
++            images: "ghcr.io/${{ github.repository }}/${{ matrix.image }}",
++            tags: "type=sha,format=long",
++          },
++        },
++        {
++          name: "Login to GHCR (trusted main push only)",
++          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
++          uses: "docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9", # v3
++          with: {
++            registry: "ghcr.io",
++            username: "${{ github.actor }}",
++            password: "${{ secrets.GITHUB_TOKEN }}",
++          },
++        },
++        {
++          name: "Build committed Containerfile",
++          id: "build",
++          uses: "docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8", # v6
++          with: {
++            context: ".",
++            file: "build/container/${{ matrix.image }}/Containerfile",
++            platforms: "linux/amd64",
++            push: "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images' }}",
++            tags: "${{ steps.meta.outputs.tags }}",
++            outputs: "${{ github.event_name == 'pull_request' && format('type=docker,dest=/tmp/{0}.tar', matrix.image) || '' }}",
++            cache-from: "type=gha,scope=${{ matrix.image }}",
++            cache-to: "type=gha,mode=max,scope=${{ matrix.image }}",
++          },
++        },
++        {
++          name: "Load image for tests",
++          if: "github.event_name == 'pull_request'",
++          run: "docker load --input /tmp/${{ matrix.image }}.tar",
++        },
++        {
++          name: "Run positive and negative controls",
++          if: "github.event_name == 'pull_request'",
++          env: {
++            ENGINE: "docker",
++          },
++          run: "source_tag=\"$(echo '${{ steps.meta.outputs.tags }}' | head -n1 | sed 's/.*://')\"\ndocker tag \"ghcr.io/${{ github.repository }}/${{ matrix.image }}:$source_tag\" \"prover-images/${{ matrix.image }}:candidate\"\nbash scripts/test-prover-images.sh \"${{ matrix.image }}\"\n",
++        },
++        {
++          name: "Run positive and negative controls on published image",
++          if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
++          env: {
++            ENGINE: "docker",
++          },
++          run: "docker pull \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\"\ndocker tag \"${{ steps.meta.outputs.name }}@${{ steps.build.outputs.digest }}\" \"prover-images/${{ matrix.image }}:candidate\"\nbash scripts/test-prover-images.sh \"${{ matrix.image }}\"\n",
+         },
+         {
+           name: "Attest published image",
+diff --git a/.machine_readable/root-allow.txt b/.machine_readable/root-allow.txt
+index 2299267..82b5684 100644
+--- a/.machine_readable/root-allow.txt
++++ b/.machine_readable/root-allow.txt
+@@ -28,14 +28,8 @@
+ 
+ # ─── Baseline: every RSR repo has these ──────────────────────────────────────
+ README.adoc
+-LICENSE.adoc               # the licence (MPL-2.0); renamed from LICENSE to the estate AsciiDoc format 2026-10-26
+-?LICENSE                   # forge-facing copy of LICENSES/MPL-2.0.txt. Optional, not required:
+-                           #   GitHub (and most forges) only detect LICENSE / LICENSE.md /
+-                           #   LICENSE.txt to show the licence on the repo page, and readers
+-                           #   follow that name. LICENSE.adoc above stays authoritative; this
+-                           #   is a byte-identical copy of the REUSE text, not a second licence.
+-                           #   Added 2026-10-30 — without it license-present failed and every
+-                           #   minted repo's link:LICENSE[LICENSE] was a dead link.
++LICENSE                    # the licence (MPL-2.0), byte-identical to LICENSES/MPL-2.0.txt;
++                           #   LICENSE.adoc was deleted in #12, so this is the sole root copy
+ LICENSES/                  # REUSE licence texts, dual-licence model (code MPL-2.0 / docs CC-BY-SA-4.0)
+ CHANGELOG.adoc             # AsciiDoc is the estate-standard documentation format
+ CITATION.cff               # citation metadata; GitHub reads it from the root of the default branch only
+diff --git a/build/container/aeneas/Containerfile b/build/container/aeneas/Containerfile
+index 7b73cde..dab22a4 100644
+--- a/build/container/aeneas/Containerfile
++++ b/build/container/aeneas/Containerfile
+@@ -7,12 +7,14 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
+ ARG AENEAS_COMMIT=b89ab1eb38812ae8d668fae9974bbb92ca3eb37f
+ ARG CHARON_COMMIT=f981ec142c425fd41aa6b1087112af0cb55c9409
+ ARG OCAML_VERSION=5.3.0
++ARG LEAN_VERSION=4.35.0
++ARG LEAN_SHA256=7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d
+ ARG RUSTUP_VERSION=1.29.3
+ ARG RUSTUP_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+ ENV RUSTUP_HOME=/opt/rust/rustup CARGO_HOME=/opt/rust/cargo OPAMROOT=/opt/opam OPAMYES=1 LANG=C.UTF-8 LC_ALL=C.UTF-8
+ RUN set -eu; apt-get update; apt-get install --no-install-recommends -y \
+       ca-certificates curl git bash build-essential pkg-config unzip patch m4 bzip2 \
+-      libgmp-dev zlib1g-dev opam rsync python3; \
++      libgmp-dev libgmp10 zlib1g-dev opam rsync python3 zstd; \
+     apt-get clean; rm -rf /var/lib/apt/lists/*
+ RUN set -eu; \
+     curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --output /tmp/rustup-init \
+@@ -21,7 +23,7 @@ RUN set -eu; \
+     chmod +x /tmp/rustup-init; \
+     /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain none; \
+     rm /tmp/rustup-init; chmod -R a+rX /opt/rust
+-ENV PATH="/opt/rust/cargo/bin:/opt/aeneas/bin:/opt/aeneas/charon/bin:${PATH}"
++ENV PATH="/opt/rust/cargo/bin:/opt/aeneas/bin:/opt/aeneas/charon/bin:/opt/lean-${LEAN_VERSION}-linux/bin:${PATH}"
+ RUN set -eu; \
+     git clone --quiet https://github.com/AeneasVerif/aeneas /opt/aeneas; \
+     cd /opt/aeneas; git checkout --quiet "${AENEAS_COMMIT}"; \
+@@ -38,15 +40,26 @@ RUN set -eu; \
+     opam clean --all-switches --download-cache --logs --repo-cache; \
+     rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git; \
+     chmod -R a+rX /opt/aeneas /opt/opam
++# Lean is included so the negative control can prove the checker rejects a
++# false theorem; Aeneas translation alone is not a proof check. Same pinned
++# archive as build/container/lean.
++RUN set -eu; \
++    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
++      --output /tmp/lean.tar.zst \
++      "https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/lean-${LEAN_VERSION}-linux.tar.zst"; \
++    echo "${LEAN_SHA256}  /tmp/lean.tar.zst" | sha256sum --check --strict; \
++    tar --zstd -xf /tmp/lean.tar.zst -C /opt; \
++    rm /tmp/lean.tar.zst; chmod -R a+rX "/opt/lean-${LEAN_VERSION}-linux"
+ RUN useradd --create-home --uid 1001 --user-group prover
+ RUN chown prover:prover /opt/rust/cargo
+ USER prover
+ WORKDIR /home/prover
+-RUN aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null
++RUN aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null; lean --version | grep -F "version ${LEAN_VERSION},"
+ LABEL org.opencontainers.image.title="prover-images/aeneas" \
+       org.opencontainers.image.description="Aeneas ${AENEAS_COMMIT} + Charon ${CHARON_COMMIT} for Rust-to-Lean functional translation" \
+       org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+       org.opencontainers.image.licenses="MPL-2.0" \
+-      io.hyperpolymath.checker="aeneas,charon" \
++      io.hyperpolymath.checker="aeneas,charon,lean" \
+       io.hyperpolymath.checker.aeneas.commit="${AENEAS_COMMIT}" \
+-      io.hyperpolymath.checker.charon.commit="${CHARON_COMMIT}"
++      io.hyperpolymath.checker.charon.commit="${CHARON_COMMIT}" \
++      io.hyperpolymath.checker.lean.version="${LEAN_VERSION}"
+diff --git a/docs/PROVER-IMAGES.adoc b/docs/PROVER-IMAGES.adoc
+index 110a1e6..5094c12 100644
+--- a/docs/PROVER-IMAGES.adoc
++++ b/docs/PROVER-IMAGES.adoc
+@@ -19,7 +19,7 @@ repository is published; nothing here has been pushed.
+ | `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
+ | `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.15.0 (tag `v0.15.0`, commit `fd4d85b2c237ef93147e99f6a0c04acfc89a6a17`, Pearlite) and Verus 0.2026.11.29.f823b28 (release zip, SHA256 `1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16`); Rust `nightly-2026-08-03` and `1.100.0`; rustup-init 1.29.3 SHA256-checked
+ | `rust-provers` (Kani/Prusti) | same | Kani 0.68.0 release bundle SHA256 `32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3`, installer `--locked`; Prusti `v-2023-08-22-1715` (latest upstream release) SHA256 `edb5d6d411b9cc27df610e4be3dba8fe606c3fc31320dfc498b515e3c18a508b`, bundles Viper/Z3, Java 11+, Rust `nightly-2023-08-15` |
+-| `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0; separate image, *unbuilt until CI runs it* |
++| `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0, Lean 4.35.0 checker for the negative control; separate image, *unbuilt until CI runs it* |
+ | `rocq` | `build/container/rocq/Containerfile` | Rocq 9.3.0 via opam (`rocq-prover`, `rocq-core=9.3.0`, OCaml 4.14.2), standard library only; *unbuilt until CI runs the committed file* (plan: link:proposals/rocq-image-plan.adoc[the Rocq plan])
+ |===
+ 
+@@ -147,21 +147,23 @@ crates.io downloads there); the rest is root-owned and world-readable.
+ 
+ === CI, publication and consumer contract
+ 
+-`.github/workflows/prover-images.yml` builds the committed Containerfile with
+-Buildx on `ubuntu-24.04` for `linux/amd64`, then runs the existing four controls
+-(positive and negative Creusot and Verus). Only a push to this repository's
+-`main` can publish; pull requests build and test without registry credentials.
+-The workflow uses the per-run `GITHUB_TOKEN` with `packages: write` only in the
+-build job, and attaches GitHub build-provenance attestation to a successful
+-published digest. The workflow summary reports the immutable reference. The
+-consumer-style `container:` job runs on trusted main pushes against that exact
+-digest and verifies checkout, uid 1001, GitHub Actions' `/github/home`, the
+-four documented environment paths, and both checker versions.
++`.github/workflows/prover-images.yml` builds every committed prover
++Containerfile (`rust-provers`, `agda`, `lean`, `rocq`, `aeneas`) with Buildx
++on `ubuntu-24.04` for `linux/amd64`, then runs each image's positive and
++negative controls. Only a push to this repository's `main` can publish; pull
++requests build and test without registry credentials. The workflow uses the
++per-run `GITHUB_TOKEN` with `packages: write` only in the build jobs, and
++attaches GitHub build-provenance attestation to each successful published
++digest. Each workflow summary reports that image's immutable reference. The
++consumer-style `container:` job runs on trusted main pushes against the exact
++`rust-provers` digest and verifies checkout, uid 1001, GitHub Actions'
++`/github/home`, the four documented environment paths, and checker versions;
++the other images are not yet consumer-container verified.
+ 
+ Consumer reference format (never use a floating tag):
+ 
+ ----
+-ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:<64-hex-digest>
++ghcr.io/hyperpolymath/prover-images/<image>@sha256:<64-hex-digest>
+ ----
+ 
+ The GHCR package must be public for anonymous consumers, or explicitly grant
+@@ -171,10 +173,9 @@ workflow to publish. Supported architecture is x86_64 Linux (`linux/amd64`);
+ there is no arm64 claim. The exact digest is emitted in the successful publish
+ run's summary and must be copied into downstream workflows.
+ 
+-The workflow has been added but has not yet run in this branch; therefore no
+-unmodified CI build, proof-control run, consumer-style job, publication, or
+-attestation is claimed as passed. The image is not yet certified ready for
+-consumption. Existing caveats remain: apt follows live Debian trixie, the opam
++Until a pull-request run and then a main-push run succeed, no unmodified CI
++build, proof-control run, consumer-style job, publication, or attestation is
++claimed as passed, and no image is certified ready for consumption. Existing caveats remain: apt follows live Debian trixie, the opam
+ repository index and Rust channel manifests are not immutable inputs, and
+ Creusot's controls require crates.io network access. Thus digest pinning gives
+ an immutable deployed image, but rebuilds are not byte-for-byte reproducible.
+@@ -252,21 +253,6 @@ narrowest (rootless where possible) socket, for the shortest time, and
+ record in the proof receipt which engine and socket class were used.
+ 
+ 
+-== Proposed workflow update (not yet landed)
+-
+-The connector cannot write `.github/workflows/` (403), so the Rocq CI job
+-is recorded here for a maintainer with workflow permission to land as
+-`.github/workflows/prover-images.yml`: add `rocq-build-test` (same
+-Buildx build/test/publish/attest pattern as `build-test`, with
+-`rocq` substituted for `rust-provers`, image
+-`ghcr.io/hyperpolymath/prover-images/rocq`, controls via
+-`scripts/test-prover-images.sh rocq`) and `rocq-consumer-container`
+-(needs `rocq-build-test`, uid 1001, checks `rocq --version`,
+-`docker --version`, `podman --version`, `nerdctl --version`); also add
+-`cargo --version` and the three client versions to the existing
+-rust-provers consumer job. Until that lands and runs green on a PR and
+-on main, the Rocq image is unbuilt and unpublished.
+-
+ 
+ == PWG-1 meta-checker (class one)
+ 
+diff --git a/docs/architecture/REPOSITORY-MAP.adoc b/docs/architecture/REPOSITORY-MAP.adoc
+index 41ddb36..279602c 100644
+--- a/docs/architecture/REPOSITORY-MAP.adoc
++++ b/docs/architecture/REPOSITORY-MAP.adoc
+@@ -110,12 +110,8 @@ predecessors did.
+ | thin; delegates phases to build/just/*.just
+ 
+ | `LICENSE`
+-| optional
+-| forge-facing copy of LICENSES/MPL-2.0.txt. Optional, not required:
+-
+-| `LICENSE.adoc`
+ | yes
+-| the licence (MPL-2.0); renamed from LICENSE to the estate AsciiDoc format 2026-10-26
++| the licence (MPL-2.0), byte-identical to LICENSES/MPL-2.0.txt;
+ 
+ | `LICENSES/`
+ | yes
+diff --git a/scripts/check-pwg1-receipt.sh b/scripts/check-pwg1-receipt.sh
+old mode 100644
+new mode 100755
+diff --git a/scripts/test-prover-images.sh b/scripts/test-prover-images.sh
+old mode 100644
+new mode 100755
+index 211f892..1910523
+--- a/scripts/test-prover-images.sh
++++ b/scripts/test-prover-images.sh
+@@ -74,7 +74,7 @@ controls_for()
+             echo "prusti negative|.|none|prusti-rustc --crate-type=lib prusti-negative.rs|[Vv]erification error|overflow" ;;
+         aeneas)
+             echo "aeneas positive|positive|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_positive.llbc && grep -R add_one . --include=*.lean|"
+-            echo "aeneas negative|negative|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_negative.llbc && grep -R add_one . --include=*.lean && printf 'theorem false_claim : (1:Nat) = 2 := rfl\n' >> AeneasNegative.lean && lean AeneasNegative.lean|type mismatch|not definitionally equal|error" ;;
++            echo "aeneas negative|negative|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_negative.llbc && grep -R add_one . --include=*.lean && printf 'theorem false_claim : (1:Nat) = 2 := rfl\n' > FalseClaim.lean && lean FalseClaim.lean|type mismatch|not definitionally equal" ;;
+         *) echo "error: unknown image '$1'" >&2; exit 2 ;;
+     esac
+ }
