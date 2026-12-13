@@ -264,3 +264,30 @@ Buildx build/test/publish/attest pattern as `build-test`, with
 `cargo --version` and the three client versions to the existing
 rust-provers consumer job. Until that lands and runs green on a PR and
 on main, the Rocq image is unbuilt and unpublished.
+
+
+== PWG-1 meta-checker (class one)
+
+Mathesis (`hyperpolymath/mathesis`) is the separate estate-architecture
+repository for mathematics: it derives Proof Witness Grades from
+home-repository receipts and does not assert them. `PWG-1` is the
+strongest class (PROOF-POLICY §8): `PWG-2ii` — Agda proof plus Rocq and
+Lean recheck legs, both `RECONCILED` — plus every counted witness
+(Agda, Rocq, Lean) has a current receipt from a headless, isolated,
+digest-pinned checker run on the exact source commit.
+
+prover-images previously supplied the checker images but had no
+meta-checker for that class-one condition. `scripts/check-pwg1-receipt.sh`
+now fail-closed verifies a receipt: all three witnesses present, each
+image `ghcr.io/hyperpolymath/prover-images/<witness>@sha256:<64 hex>`
+(never a floating tag), all on the same source commit, Rocq/Lean legs
+`RECONCILED`. Fixtures in `tests/pwg1/` (positive and floating-tag
+negative). It does not assign the grade: the canon receipt reader
+(PROOF-POLICY §8.5.1) and the Mathesis claims registry derive it.
+
+Metamath is a different thing: a foundation-diverse witness
+(PROOF-POLICY §8.3, `+foundation-diverse` tag; Tier 2 in the estate
+prover tiers), not the PWG-1 meta-checker. No Metamath image exists in
+this repository yet; adding one (pinned `metamath/metamath-exe` commit,
+positive/negative `.mm` controls, same non-root pattern) is a separate
+follow-up and must not be conflated with PWG-1 receipt verification.
