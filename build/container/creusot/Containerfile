@@ -31,7 +31,7 @@ RUN set -eu; \
     apt-get update; \
     apt-get install --no-install-recommends -y \
       ca-certificates curl git bash build-essential pkg-config unzip rsync m4 patch \
-      opam bubblewrap libgmp-dev libssl-dev libzstd-dev zlib1g-dev; \
+      opam autoconf bubblewrap libgmp-dev libssl-dev libzstd-dev zlib1g-dev; \
     apt-get clean; rm -rf /var/lib/apt/lists/*
 
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
@@ -59,9 +59,12 @@ RUN set -eu; \
     grep -F "channel = \"${RUST_NIGHTLY}\"" /home/prover/creusot/rust-toolchain
 
 # opam without its sandbox (bubblewrap cannot nest inside a container build),
+# in-creusot-ci=true is the variable creusot-deps.opam uses to skip why3-ide (needs GTK).
+# autoconf: opam cannot apt-install system deps as the non-root user, so it is above.
 # then Creusot's own installer: Why3, why3find, provers, cargo-creusot.
 RUN set -eu; \
     opam init --bare --disable-sandboxing --no-setup -y; \
+    opam var --global in-creusot-ci=true; \
     cd /home/prover/creusot; \
     ./INSTALL; \
     mkdir -p /home/prover/receipts; \
