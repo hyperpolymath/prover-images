@@ -1,0 +1,8 @@
+// Positive control: must PROVE. Copied into src/lib.rs of a fresh `cargo creusot new` project.
+use creusot_std::prelude::*;
+
+#[requires(x@ < i64::MAX@)]
+#[ensures(result@ == x@ + 1)]
+pub fn add_one(x: i64) -> i64 {
+    x + 1
+}

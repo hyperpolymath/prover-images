@@ -58,3 +58,67 @@ and run with `scripts/test-prover-images.sh` (Podman; `ENGINE` overrides).
   `proofs.yml` runs Agda in (`a29215f6…`); both are real trixie-slim digests as
   far as pulled here (only `a72b4433…` was pulled). Reconcile when consumers move.
 . Receipts: consumers keep their receipts; this repository stores none.
+
+== Rust verifiers: Creusot and Verus (added 2026-12-15, DRAFT)
+
+Owner ruling 2026-12-01: estate Rust proof work runs from pinned prover-images,
+not ad-hoc installs. Owner direction 2026-12-15: the images must end up on a
+public registry so arena and other bots can pull them without credentials.
+
+*Status: written, NOT BUILT, NOT TESTED, NOT PUBLISHED.* The authoring session
+had no container engine. `.github/workflows/prover-images.yml` is the first
+build. There are therefore *no image digests yet*; none is claimed here. Every
+pin below was resolved from upstream (`git ls-remote` and the upstream's own
+files) on 2026-12-15 and is *UNVERIFIED by build* until that workflow is green.
+
+[cols="2,4,4",options="header"]
+|===
+| Component | Pin | Where the pin comes from
+| Creusot (+ Pearlite) | `v0.16.0`, commit `bd2a1c60706e73bbf0ab720f2399467d5d22ec8c` | tag peeled with `git ls-remote`; Containerfile fails if `HEAD` differs
+| Creusot Rust | `nightly-2026-10-26` | Creusot `rust-toolchain`
+| Why3 / why3find | git `05bf4ddf55cb…` / `89dd8721fb9d…` via opam | Creusot `creusot-deps.opam` (OCaml 5.5.2); opam switch exported to `~/receipts/`
+| Alt-Ergo | 2.6.4, SHA256 `80d41dd9cf4b024be7412e499f81960ddc63978f5d78a29311a05aaab125681a` | Creusot `tools_versions_urls.rs`, checked by Creusot's installer
+| Z3 (Creusot image) | 5.3.2, SHA256 `26d463cddad3901cbf86e3868c784914539f4e3f9b4de1a0b8dc2969806d60e2` | same
+| CVC5 | 1.4.1 (static, GPL build), SHA256 `d0b54324ec2129697975da8753767fd255309947b87832917d32a78da7d16666` | same
+| Verus | `release/0.2026.12.13.c2ee748`, commit `c2ee7483d80a0141c54b29955b53c1b4f8774bf6` | `git ls-remote`; built from source with `cargo make build`
+| Verus Rust | `1.100.1` | Verus `rust-toolchain.toml`
+| Z3 (Verus image) | tag `z3-4.16.0`, commit `ddb49568d3520e99799e364fb22f35fc67d887b1`, built from source | Verus `external_deps.rs` wants 4.16.0; no release checksum was available, none invented
+| rustup-init | 1.29.3, SHA256 `b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55` | `static.rust-lang.org` (fetched and read by the authoring session)
+|===
+
+Decisions to know about:
+
+* The Creusot and Verus images use *different Z3 versions* on purpose (each tool's
+  own pin). Do not share a solver layer.
+* The hub's first suggested pins (Alt-Ergo 2.6.5, Z3 5.4.1, CVC5 1.4.2, Creusot
+  v0.15.0) were *not* used: Creusot v0.16.0 pins older solver versions and exists.
+* The Creusot installer also fetches CVC4 1.8 and Colibri2 0.7.1 (Creusot's
+  defaults, checksummed upstream). They are kept to match upstream.
+* Python is a build-time dependency of Z3's CMake build only, in a discarded
+  stage; it is not in the final image or in this repository's code.
+* Guix is the estate's packaging preference. None of these tools is believed to
+  be packaged in Guix (not re-checked against a channel), so upstream is pinned
+  by commit or checksum instead.
+* The apt layers follow live trixie, as in `lean/`; not bit-for-bit reproducible.
+
+Controls (`tests/images/{creusot,verus}/`): `Positive.*` has a correct contract
+and must verify; `Negative.*` has a wrong contract (`x + 2` for `x + 1`) and
+must be rejected with a checker diagnostic. `scripts/test-prover-images.sh`
+runs both and fails if the negative is accepted or fails for another reason.
+The rejection patterns for Creusot and Verus are *guesses at upstream's
+wording* and may need adjusting after the first CI run. The Creusot control
+runs offline after a build-time warm-up; that, too, is unproven.
+
+=== Next, in order
+
+. Owner or a bot triggers the CI run; fix whatever the first build exposes.
+. Regenerate `.github/workflows/actions.lock` with `gh actions-lock`.
+. Publish: push to `ghcr.io/hyperpolymath/prover-images/<name>` by digest, then
+  the owner sets the packages public in GitHub (a first push is private). The
+  owner also chose a second registry mirror for outage resilience; which one
+  and its secrets are undecided. A publish workflow is deliberately not in
+  this change: publish only an image that has built green.
+. Remaining images, in the owner's list: Kani, Aeneas, Prusti, Rocq, Cubical
+  Agda (Agda and Lean drafts exist). The Kani, Aeneas and Prusti pins have not
+  been researched.
+. Where proofs and receipts live: in `mathesis`, not here (IS-NOT in the deed).

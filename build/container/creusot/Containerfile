@@ -1,0 +1,91 @@
+# DRAFT, UNBUILT, UNTESTED here (no container engine in the authoring session).
+# CI (.github/workflows/prover-images.yml) is the first build; every pin below
+# is UNVERIFIED-BY-BUILD until that run is green. Pins were resolved with
+# `git ls-remote` and read from Creusot's own sources on 2026-12-15.
+# SPDX-License-Identifier: MPL-2.0
+#
+# Creusot v0.16.0 (with Pearlite, which ships inside it as pearlite-syn) for
+# Rust proof receipts. Creusot's own ./INSTALL builds Why3 and why3find through
+# opam (creusot-deps.opam pins Why3 git-05bf4ddf and why3find git-89dd8721 by
+# commit) and downloads Alt-Ergo, Z3, CVC4, CVC5 and Colibri2 from the SHA256-checked URLs
+# in creusot-setup/src/tools_versions_urls.rs. We pin the SAME versions
+# Creusot pins, not "latest": Alt-Ergo 2.6.4, Z3 5.3.2, CVC5 1.4.1.
+#
+# Guix is the estate's packaging preference. As far as known, none of Creusot,
+# Why3-at-this-commit or why3find is packaged in Guix, so upstream is pinned by
+# commit and checksum here instead. (Not re-verified against a Guix channel.)
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+ARG CREUSOT_TAG=v0.16.0
+# Peeled COMMIT of the tag (the tag object itself is 1d9d8691d285b91d7f2782ef4fe999f99c71a210).
+ARG CREUSOT_COMMIT=bd2a1c60706e73bbf0ab720f2399467d5d22ec8c
+# rust-toolchain at CREUSOT_COMMIT.
+ARG RUST_NIGHTLY=nightly-2026-10-26
+# rustup-init 1.29.3, x86_64-unknown-linux-gnu; checksum from
+# static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init.sha256
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+
+# Build and runtime packages. Live trixie (not snapshot-pinned), as in lean/.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl git bash build-essential pkg-config unzip rsync m4 patch \
+      opam bubblewrap libgmp-dev libssl-dev libzstd-dev zlib1g-dev; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+# Non-root user (uid 1001 = GitHub runner uid, as in agda/ and lean/).
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+ENV PATH="/home/prover/.cargo/bin:${PATH}"
+
+# Rust: rustup-init checked by SHA256, then the exact nightly Creusot pins.
+RUN set -eu; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/rustup-init \
+      "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"; \
+    echo "${RUSTUP_SHA256}  /tmp/rustup-init" | sha256sum --check --strict; \
+    chmod +x /tmp/rustup-init; \
+    /tmp/rustup-init -y --profile minimal --default-toolchain none; \
+    rm /tmp/rustup-init
+
+# Creusot source at the pinned commit; fail if the tag moved.
+RUN set -eu; \
+    git clone --quiet --branch "${CREUSOT_TAG}" https://github.com/creusot-rs/creusot /home/prover/creusot; \
+    test "$(git -C /home/prover/creusot rev-parse HEAD)" = "${CREUSOT_COMMIT}"; \
+    grep -F "channel = \"${RUST_NIGHTLY}\"" /home/prover/creusot/rust-toolchain
+
+# opam without its sandbox (bubblewrap cannot nest inside a container build),
+# then Creusot's own installer: Why3, why3find, provers, cargo-creusot.
+RUN set -eu; \
+    opam init --bare --disable-sandboxing --no-setup -y; \
+    cd /home/prover/creusot; \
+    ./INSTALL; \
+    mkdir -p /home/prover/receipts; \
+    n=0; \
+    for s in $(opam switch list --short); do \
+      opam switch export --switch "$s" "/home/prover/receipts/opam-switch-$n.export"; \
+      n=$((n+1)); \
+    done; \
+    test "$n" -gt 0
+
+# Warm-up AND smoke test: the TRUE control must verify here, which also fills the
+# cargo cache so the offline test run (--network=none) can build.
+RUN set -eu; \
+    cd /tmp; cargo creusot new warmup; cd warmup; cargo creusot; \
+    cargo creusot version
+
+LABEL org.opencontainers.image.title="prover-images/creusot" \
+      org.opencontainers.image.description="Creusot ${CREUSOT_TAG} + Pearlite, ${RUST_NIGHTLY}, Why3/why3find via opam, Alt-Ergo 2.6.4, Z3 5.3.2, CVC5 1.4.1" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.licenses="MPL-2.0" \
+      org.opencontainers.image.version="${CREUSOT_TAG}" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="creusot" \
+      io.hyperpolymath.checker.version="${CREUSOT_TAG}" \
+      io.hyperpolymath.checker.commit="${CREUSOT_COMMIT}" \
+      io.hyperpolymath.rust.toolchain="${RUST_NIGHTLY}"

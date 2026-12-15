@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: MPL-2.0
+# Build the Creusot and Verus prover images and run their TRUE and FALSE
+# controls (scripts/test-prover-images.sh). BUILD AND TEST ONLY: nothing is
+# pushed to any registry. Publishing is a separate, owner-triggered step.
+# Written ahead of standards suite#148 under the 2026-12-01 owner ruling
+# ("provers run from prover-images"). Actions are SHA-pinned as elsewhere here;
+# actions.lock still needs regenerating with `gh actions-lock` (not done by hand).
+name: prover images
+on:
+  pull_request:
+    paths:
+      - 'build/container/creusot/**'
+      - 'build/container/verus/**'
+      - 'tests/images/creusot/**'
+      - 'tests/images/verus/**'
+      - 'scripts/test-prover-images.sh'
+      - '.github/workflows/prover-images.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [creusot, verus]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # The default docker driver cannot export a build cache; this one can.
+      - name: Create buildx builder
+        run: docker buildx create --use --driver docker-container --name pb
+
+      - name: Restore layer cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/bx-cache
+          key: bx-${{ matrix.image }}-${{ hashFiles(format('build/container/{0}/Containerfile', matrix.image)) }}
+          restore-keys: bx-${{ matrix.image }}-
+
+      - name: Build image
+        run: |
+          set -euo pipefail
+          docker buildx build \
+            --file "build/container/${{ matrix.image }}/Containerfile" \
+            --tag "prover-images/${{ matrix.image }}:candidate" \
+            --cache-from type=local,src=/tmp/bx-cache \
+            --cache-to type=local,dest=/tmp/bx-cache-new,mode=max \
+            --load \
+            "build/container/${{ matrix.image }}"
+          rm -rf /tmp/bx-cache && mv /tmp/bx-cache-new /tmp/bx-cache
+
+      - name: TRUE and FALSE controls
+        env:
+          ENGINE: docker
+        run: scripts/test-prover-images.sh "${{ matrix.image }}"
+
+      - name: Image id (local build; not a registry digest)
+        run: docker image inspect --format '{{.Id}}' "prover-images/${{ matrix.image }}:candidate"
