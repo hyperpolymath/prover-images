@@ -51,12 +51,12 @@
         },
         {
           name: "Set up Buildx",
-          uses: "docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f", # v3
+          uses: "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069", # v3
         },
         {
           name: "Image metadata",
           id: "meta",
-          uses: "docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051", # v5
+          uses: "docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302", # v5
           with: {
             images: "ghcr.io/${{ github.repository }}/rust-provers",
             tags: "type=sha,format=long",
@@ -65,7 +65,7 @@
         {
           name: "Login to GHCR (trusted main push only)",
           if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
-          uses: "docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9", # v3
+          uses: "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550", # v3
           with: {
             registry: "ghcr.io",
             username: "${{ github.actor }}",
@@ -75,7 +75,7 @@
         {
           name: "Build committed Containerfile and run proof controls",
           id: "build",
-          uses: "docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8", # v6
+          uses: "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc", # v6
           with: {
             context: ".",
             file: "build/container/rust-provers/Containerfile",
@@ -155,12 +155,12 @@
         },
         {
           name: "Set up Buildx",
-          uses: "docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f", # v3
+          uses: "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069", # v3
         },
         {
           name: "Image metadata",
           id: "meta",
-          uses: "docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051", # v5
+          uses: "docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302", # v5
           with: {
             images: "ghcr.io/${{ github.repository }}/${{ matrix.image }}",
             tags: "type=sha,format=long",
@@ -169,7 +169,7 @@
         {
           name: "Login to GHCR (trusted main push only)",
           if: "github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'hyperpolymath/prover-images'",
-          uses: "docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9", # v3
+          uses: "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550", # v3
           with: {
             registry: "ghcr.io",
             username: "${{ github.actor }}",
@@ -179,7 +179,7 @@
         {
           name: "Build committed Containerfile",
           id: "build",
-          uses: "docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8", # v6
+          uses: "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc", # v6
           with: {
             context: ".",
             file: "build/container/${{ matrix.image }}/Containerfile",
