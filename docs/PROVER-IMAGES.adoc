@@ -17,7 +17,7 @@ repository is published; nothing here has been pushed.
 | Image | Source | Checker pin
 | `agda` | `build/container/agda/Containerfile` | Debian `agda-bin 2.6.4.3-1+b2` from `snapshot.debian.org` timestamp `20261105T000000Z`
 | `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
-| `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.15.0 (tag `v0.15.0`, commit `fd4d85b2c237ef93147e99f6a0c04acfc89a6a17`, Pearlite) and Verus 0.2026.11.29.f823b28 (release zip, SHA256 `1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16`); Rust `nightly-2026-08-03` and `1.100.0`; rustup-init 1.29.3 SHA256-checked
+| `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.16.0 (tag `v0.16.0`, commit `bd2a1c60706e73bbf0ab720f2399467d5d22ec8c`, Pearlite) and Verus 0.2026.12.13.c2ee748 (release zip, SHA256 `89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865`); Rust `nightly-2026-10-26` and `1.100.1`; rustup-init 1.29.3 SHA256-checked
 | `rust-provers` (Kani/Prusti) | same | Kani 0.68.0 release bundle SHA256 `32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3`, installer `--locked`; Prusti `v-2023-08-22-1715` (latest upstream release) SHA256 `edb5d6d411b9cc27df610e4be3dba8fe606c3fc31320dfc498b515e3c18a508b`, bundles Viper/Z3, Java 11+, Rust `nightly-2023-08-15` |
 | `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0, Lean 4.35.0 checker for the negative control; separate image, *unbuilt until CI runs it* |
 | `rocq` | `build/container/rocq/Containerfile` | Rocq 9.3.0 via opam (`rocq-prover`, `rocq-core=9.3.0`, OCaml 4.14.2), standard library only; *unbuilt until CI runs the committed file* (plan: link:proposals/rocq-image-plan.adoc[the Rocq plan])
@@ -69,8 +69,8 @@ Widened with the owner decision of 2026-12-07: this repository holds the
 estate's proof checkers (theory and the Rust lane), not only the theory
 checkers. The image exists for `hyperpolymath/bofj-kitt`, whose
 `scripts/rust-proof-check.sh` requires `cargo creusot version` to start with
-`cargo-creusot 0.15.0` and `verus --version` to contain
-`Version: 0.2026.11.29.f823b28`; its `rust-proofs.yml` is meant to run in this
+`cargo-creusot 0.16.0` and `verus --version` to contain
+`Version: 0.2026.12.13.c2ee748`; its `rust-proofs.yml` is meant to run in this
 image instead of installing both checkers on the runner.
 
 Layout: Rust toolchains in `/opt/rust` (`RUSTUP_HOME`, `CARGO_HOME`), Creusot
@@ -91,8 +91,8 @@ crates.io downloads there); the rest is root-owned and world-readable.
   again (8.43 GB). The final image is *4.35 GB*
   (`podman images`, layers: Rust toolchains 2.16 GB, Creusot 1.54 GB, apt
   429 MB, Verus 148 MB).
-* The in-image smoke test passed as user `prover`: `cargo-creusot 0.15.0` and
-  Verus `Version: 0.2026.11.29.f823b28`. `cargo creusot version` also runs
+* The in-image smoke test passed as user `prover`: `cargo-creusot 0.16.0` and
+  Verus `Version: 0.2026.12.13.c2ee748`. `cargo creusot version` also runs
   as uid 1001 with `HOME=/github/home` and reports Why3 1.8.2, why3find
   1.3.0, Alt-Ergo 2.6.4, Z3 5.3.2, CVC4 1.8 and CVC5 1.4.1 (see the CVC5
   warning below).
@@ -279,3 +279,19 @@ prover tiers), not the PWG-1 meta-checker. No Metamath image exists in
 this repository yet; adding one (pinned `metamath/metamath-exe` commit,
 positive/negative `.mm` controls, same non-root pattern) is a separate
 follow-up and must not be conflated with PWG-1 receipt verification.
+
+== `rust-provers` pin bump (2026-12-16, proposed)
+
+Creusot 0.15.0 to 0.16.0 (commit `bd2a1c60706e73bbf0ab720f2399467d5d22ec8c`, Rust `nightly-2026-10-26`) and Verus
+0.2026.11.29.f823b28 to 0.2026.12.13.c2ee748 (release zip SHA256 `89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865`, computed by downloading the
+asset on 2026-12-16; Rust 1.100.1). The 0.16.0 pins come from a separate trial
+of per-tool images whose CI controls passed (run 49682245424 on the closed PR #16).
+Those trial images were published as `ghcr.io/hyperpolymath/prover-images/creusot`
+(`@sha256:4d3b7b1bd0c30975165899f54e8eb3be42e51940330dc52fa93e4945a1f1da61`) and `/verus`
+(`@sha256:0c4e927db18ce967d3cd4373cf55c34e6b01a889d9e1e5d8f0611535dc699a5b`); they are
+public, unmaintained extras, not part of this repository's build.
+
+*Breaking for consumers:* the paragraph above records that bofj-kitt's
+`scripts/rust-proof-check.sh` requires the exact old versions. Merging this
+changes the published `rust-provers` image, so bofj-kitt must move in lockstep.
+This bump has been built and control-tested only by the CI run named in its PR.

@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= prover-images for developers
+
+Run the controls for an image you built:
+
+----
+ENGINE=podman TAG=candidate scripts/test-prover-images.sh rust-provers
+----
+
+The Creusot controls need crates.io (`creusot-std = "=0.15.0"`); set
+`RUN_ARGS` for a proxy. The Verus controls run with `--network=none`.
+
+Layout of `rust-provers`: toolchains in `/opt/rust`, Creusot data in
+`/opt/creusot`, Verus in `/opt/verus`, found through environment variables
+(`RUSTUP_HOME`, `CARGO_HOME`, `CREUSOT_DATA_HOME`, `XDG_CONFIG_HOME`), not
+`$HOME`, because a GitHub job `container:` sets `HOME=/github/home`.
+Do `chmod` inside the layer that creates the files: a later layer copies every
+file again (this once made the image 8.43 GB instead of 4.35 GB).

@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= prover-images for maintainers
+
+* One Containerfile per image under `build/container/<name>/`; every `FROM`
+  by digest (`scripts/check-container-pins.sh`); every download SHA-256 or
+  commit checked; Podman, not Docker; non-root user `prover` (uid 1001).
+* Controls: `tests/images/<name>/` and `scripts/test-prover-images.sh`. A
+  negative must fail with the checker's own diagnostic; any other failure is a
+  FAIL.
+* Publishing is the owner's step: ghcr write permission, package visibility,
+  signing and attestation. See `docs/PROVER-IMAGES.adoc` and
+  `docs/handover/2026-12-16.adoc`.
+* Not pinned by hash: apt layer, opam repository index, rustup channel
+  manifests. Rebuilds are not byte-for-byte reproducible.

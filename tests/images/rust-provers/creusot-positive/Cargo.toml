@@ -6,4 +6,4 @@ edition = "2021"
 publish = false
 
 [dependencies]
-creusot-std = "=0.15.0"
+creusot-std = "=0.16.0"

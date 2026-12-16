@@ -2,22 +2,25 @@
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 = Prover Images Roadmap
 
-== Current Status
+== Current Status (2026-12-16)
 
-Initial development phase.
+Incubating, experimental. The `rust-provers` image (Creusot 0.15.0, Verus
+0.2026.11.29.f823b28) was merged on 2026-12-07 and its four controls behaved
+in one local Podman run. No image has been published: the latest push run on
+`main` (2026-12-13) failed in every image build, and for `rust-provers` in the
+Prusti download step added after PR #5. A hub report (not verified here) says an image was published from the draft #16 branch. See `docs/handover/2026-12-16.adoc`
+and `docs/PROVER-IMAGES.adoc`.
+
+== Next actions
+
+. One green, unmodified CI build of `rust-provers` on `main`; read its digest.
+. ghcr write and read permissions; pin the digest in `hyperpolymath/bofj-kitt`.
+. Then the same for `agda`, `lean`, `rocq`, `aeneas`.
+. Cross-repo: chora-registry and `standards` entries for the widened IS.
 
 == Milestones
 
-=== v0.1.0 - Foundation
-* [ ] Core functionality
-* [ ] Basic documentation
-* [ ] CI/CD pipeline
-
-=== v1.0.0 - Stable Release
-* [ ] Full feature set
-* [ ] Comprehensive tests
-* [ ] Production ready
-
-== Future Directions
-
-_To be determined based on community feedback._
+* [x] `agda`, `lean` images and controls (2026-11-18, local build only)
+* [x] `rust-provers` Creusot and Verus layers, fixtures and test arm (2026-12-07, local run)
+* [ ] First published, attested digest
+* [ ] bofj-kitt consumes a digest-pinned `container:`

@@ -19,7 +19,7 @@
 # Exit:  0 all controls behave; 1 a control misbehaved; 2 usage / no engine.
 #
 # Network: every control runs with --network=none EXCEPT the Creusot ones in
-# rust-provers. Their fixture crates depend on `creusot-std = "=0.15.0"`,
+# rust-provers. Their fixture crates depend on `creusot-std = "=0.16.0"`,
 # which cargo downloads from crates.io, so those two controls need network
 # (and a proxy / CA, if the host needs one, through RUN_ARGS). The Verus
 # controls and the agda and lean controls are offline.

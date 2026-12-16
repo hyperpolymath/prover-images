@@ -22,7 +22,7 @@ image:https://img.shields.io/badge/Idris-Inside-5E5086?logo=idris&logoColor=whit
 image:https://img.shields.io/badge/Zig-Zero--overhead-F7A41D?logo=zig&logoColor=black[Zig Zero-overhead FFI,link="https://github.com/hyperpolymath/typed-wasm"]
 image:https://api.thegreenwebfoundation.org/greencheckimage/github.com[Green Web,link="https://www.thegreenwebfoundation.org/green-web-check/?url=github.com"]
 
-The pinned container images for the estate's theory proof checkers (Agda, Rocq, Lean), which proof gates run
+The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run
 
 [IMPORTANT]
 ====
