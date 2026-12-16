@@ -9,6 +9,11 @@
 # owner must set public in GitHub (Packages > package settings).
 name: publish prover images
 on:
+  # pull_request exists ONLY so GitHub registers this workflow from a feature branch;
+  # the job below is guarded to run on workflow_dispatch and can never publish on a PR.
+  pull_request:
+    paths:
+      - '.github/workflows/publish-prover-images.yml'
   workflow_dispatch:
     inputs:
       image:
@@ -22,6 +27,7 @@ permissions:
 
 jobs:
   publish:
+    if: github.event_name == 'workflow_dispatch'
     name: publish ${{ inputs.image }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
