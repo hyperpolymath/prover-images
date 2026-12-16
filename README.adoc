@@ -16,10 +16,9 @@ image:https://api.scorecard.dev/projects/github.com/hyperpolymath/prover-images/
 
 // ── Provenance & ecosystem ──────────────────────────────────────────────────
 
-The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run
-
-[IMPORTANT]
-====
+The pinned container images for the estate's proof checkers: theory
+(Agda, Rocq, Lean) and the Rust lane (Creusot, Verus, Kani, Prusti,
+Aeneas/Charon), which the proof gates run.
 
 == What this is
 
@@ -36,7 +35,9 @@ downloads are SHA-256 checked at build time. The full pin table, test
 evidence and caveats are in link:docs/PROVER-IMAGES.adoc[`docs/PROVER-IMAGES.adoc`],
 which is the authoritative record — this README is the summary.
 
-== The images
+== The images, by proof logic
+
+=== First level: Agda and cubical
 
 [cols="1,3",options="header"]
 |===
@@ -44,22 +45,115 @@ which is the authoritative record — this README is the summary.
 
 | `agda`
 | Agda from a dated Debian snapshot (`snapshot.debian.org`), so the package
-  version is fixed rather than floating with the archive.
+  version is fixed rather than floating with the archive. This is the
+  first-level theory checker, including Agda's cubical mode where a proof
+  uses it; no separate cubical image exists.
+|===
+
+=== Proof witness: Lean and Rocq
+
+[cols="1,3",options="header"]
+|===
+| Image | Contents
 
 | `lean`
 | Lean 4 from the upstream archive, SHA-256 checked, core only (no Mathlib).
 
 | `rocq`
 | Rocq via opam, standard library only, plus docker/podman/nerdctl clients.
+|===
 
-| `rust-provers`
-| Creusot (Pearlite) and Verus, with Kani and Prusti, on pinned Rust
-  toolchains; toolchains live under `/opt` so nothing depends on `$HOME`
-  (a GitHub job `container:` sets `HOME=/github/home`).
+Lean and Rocq are the independent witness legs alongside Agda: a strong
+receipt has the same claim checked across provers that do not share a
+kernel, rather than one prover marking its own homework.
 
-| `aeneas`
-| Aeneas + Charon for Rust-to-Lean functional translation, with Lean as the
-  checker for its negative control.
+=== The verified prover: receipts, not another kernel
+
+There is no separate "verified prover" image. What exists is
+`scripts/check-pwg1-receipt.sh`, which verifies PWG-1 receipts fail-closed:
+all three theory witnesses present, digest-pinned, on the same source
+commit, Rocq/Lean legs `RECONCILED`. The grade is derived from receipts
+(Mathesis), not assigned by the checker. Metamath is not present.
+
+=== Engineering provers: Idris and the Rust lane
+
+[cols="1,1,3",options="header"]
+|===
+| Tool | Present? | What it is, for the uninitiated
+
+| Idris 2
+| No image yet
+| Dependently typed language used across the estate for ABI and interface
+  proofs. Referenced here because it belongs in this table; it is not
+  installed in any image in this repository yet.
+
+| Creusot
+| Yes — `rust-provers`, 0.16.0
+| Deductive verifier: you write contracts on Rust functions, it proves the
+  code meets them for all inputs, not just tested ones.
+
+| Pearlite
+| Yes — with Creusot
+| Creusot's specification language, the notation contracts are written in.
+  Not a standalone prover; it has no line of its own in the image.
+
+| Verus
+| Yes — `rust-provers`, 0.2026.12.13.c2ee748
+| Verifier for Rust with its own specification syntax, aimed at systems
+  code; proves functional correctness against stated pre/postconditions.
+
+| Kani
+| Yes — `rust-provers`, 0.68.0
+| Bounded model checker: explores executions up to a bound to hunt panics,
+  overflows and undefined behaviour, especially at `unsafe`/FFI seams.
+
+| Prusti
+| Yes — `rust-provers`, v-2023-08-22-1715
+| Contract verifier built on Viper. Present, but pinned to the latest
+  upstream release (2023) and its matching old nightly — treat accordingly.
+
+| Aeneas
+| Yes — `aeneas` image, pinned by commit
+| Translates Rust to a functional model in Lean, where the actual proof
+  happens; translation alone is not a proof check. Separate image because
+  its OCaml/Charon toolchain conflicts with `rust-provers`.
+
+| Charon
+| Yes — `aeneas` image, pinned by commit
+| Aeneas's front end: extracts Rust into the intermediate form Aeneas
+  translates. Support tool, not a prover itself.
+|===
+
+Present means installed by that image's `Containerfile` at the pinned
+version. If a prover is not listed as present, it is not in these images.
+Support, not Rust provers: Why3/why3find and the SMT solvers Alt-Ergo,
+CVC4, CVC5 and Z3 arrive with Creusot; Viper and Z3 are bundled with
+Prusti; Verus bundles its own Z3. Solvers discharge the goals the provers
+generate — listing them as provers would overclaim. Toolchains live under
+`/opt` so nothing depends on `$HOME`.
+
+=== Estate verification work not in these images
+
+Newer estate provers/verifiers are referenced so the map is complete, but
+none is installed here yet:
+
+[cols="1,3",options="header"]
+|===
+| Project | Status
+
+| https://github.com/hyperpolymath/Atoma[Atoma]
+| Experimental source-bound verification for a closed Zig subset; not yet a
+  general sound verifier, evidence incomplete. Not in these images.
+
+| https://github.com/hyperpolymath/chancel[Chancel] /
+  https://github.com/hyperpolymath/canonry[Canonry]
+| Planned Chapel verifier (subset gate, proof-obligation front end over the
+  Canonry theory); no Chapel verifier code yet. Not in these images.
+
+| https://github.com/hyperpolymath/bactrian[Bactrian]
+| Planned verification suite for restricted OCaml, BEAM-style actor
+  protocols and Idris2/Zig FFI boundaries; research stage, no proof engine.
+  Not in these images.
 |===
 
 == Using an image
