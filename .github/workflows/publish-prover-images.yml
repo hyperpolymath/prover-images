@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: MPL-2.0
+# Publish a prover image to ghcr.io. MANUAL ONLY (workflow_dispatch): publishing
+# is the owner's act. The job rebuilds the image from the committed Containerfile
+# (layer cache shared with prover-images.yml), runs the TRUE and FALSE controls,
+# and ONLY if both behave pushes THAT SAME tested image. It prints the registry
+# digest to use in proof receipts (NAME@sha256:...). No attestation is made yet
+# (that needs `artifact-metadata: write` and `attestations: write`, plus an action
+# that is not in actions.lock); a first push creates a PRIVATE package, which the
+# owner must set public in GitHub (Packages > package settings).
+name: publish prover images
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'Image to publish'
+        required: true
+        type: choice
+        options: [creusot, verus]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish ${{ inputs.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ${{ inputs.image }}
+      REGISTRY_REPO: ghcr.io/hyperpolymath/prover-images
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Create buildx builder
+        run: docker buildx create --use --driver docker-container --name pb
+
+      - name: Restore layer cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/bx-cache
+          key: bx-${{ inputs.image }}-${{ hashFiles(format('build/container/{0}/Containerfile', inputs.image)) }}
+          restore-keys: bx-${{ inputs.image }}-
+
+      - name: Build image
+        run: |
+          set -euo pipefail
+          docker buildx build \
+            --file "build/container/${IMAGE}/Containerfile" \
+            --tag "prover-images/${IMAGE}:candidate" \
+            --cache-from type=local,src=/tmp/bx-cache \
+            --cache-to type=local,dest=/tmp/bx-cache-new,mode=max \
+            --load "build/container/${IMAGE}"
+          rm -rf /tmp/bx-cache && mv /tmp/bx-cache-new /tmp/bx-cache
+
+      - name: TRUE and FALSE controls (gate for publishing)
+        env:
+          ENGINE: docker
+        run: scripts/test-prover-images.sh "${IMAGE}"
+
+      - name: Push the tested image and print its digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "prover-images/${IMAGE}:candidate")"
+          tag="$(printf '%s' "$version" | tr '/' '-')"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag "prover-images/${IMAGE}:candidate" "${REGISTRY_REPO}/${IMAGE}:${tag}"
+          docker push "${REGISTRY_REPO}/${IMAGE}:${tag}"
+          digest="$(docker image inspect --format '{{ index .RepoDigests 0 }}' "${REGISTRY_REPO}/${IMAGE}:${tag}")"
+          echo "PUBLISHED ${digest}"
+          { echo "### Published"; echo; echo "\`${digest}\`"; echo; echo "Tag: \`${tag}\`. Package is private until the owner sets it public."; } >> "$GITHUB_STEP_SUMMARY"
