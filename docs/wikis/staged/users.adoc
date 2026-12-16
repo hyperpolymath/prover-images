@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= prover-images for users
+
+This repository holds the pinned container images that estate proof gates run:
+the theory checkers (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus).
+
+To use one, reference it by digest, never by tag:
+`ghcr.io/hyperpolymath/prover-images/<image>@sha256:<64 hex>`.
+
+*Status (2026-12-16):* no digest has been published yet. The first green
+build on `main` has not happened, so there is nothing to pin. Check
+`docs/handover/2026-12-16.adoc` for the current blockers.

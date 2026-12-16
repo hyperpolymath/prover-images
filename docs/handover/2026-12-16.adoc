@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Handover 2026-12-16: rust-provers image (Creusot + Verus)
+:revdate: 2026-12-16
+
+Written at the hub's request (owner instruction of 8 December; credit is low,
+no new features). Work resumes the week after. Everything here is what was
+observed, not what is hoped.
+
+== State
+
+* *waits-on-owner.* PR #5 (the `rust-provers` image, fixtures, test arm, docs,
+  and the owner-reviewed identity commit) was merged on 2026-12-07. Nothing
+  is unpushed.
+* The Creusot 0.15.0 and Verus 0.2026.11.29.f823b28 layers built and their
+  four controls behaved in a local Podman run on 2026-12-07 (image 4.35 GB).
+  Details and caveats: `docs/PROVER-IMAGES.adoc`.
+* Since the merge, others added a publish workflow
+  (`.github/workflows/prover-images.yml`), more images (Rocq, Aeneas) and Kani
+  and Prusti layers to `rust-provers` (open PR #16 is further work, not by
+  this session). Those additions were *not* built or tested by this session.
+* *The committed Containerfile has not built in CI.* The most recent run on
+  `main` (2026-12-13, push) failed in every image build. For `rust-provers`
+  the failing step is the Prusti download (`curl … prusti.zip`), which is a
+  later addition, not the Creusot or Verus steps. No digest was published
+  and no attestation exists.
+* Code scanning is not enabled on the repository, so the Hypatia and CodeQL
+  `analyze (actions, none)` checks were red on `main` before and after PR #5.
+
+== Owner actions
+
+. Fix or drop the failing Prusti download so the first unmodified CI build
+  of `rust-provers` can succeed; then read the digest from that run.
+. Make the ghcr package `rust-provers` writable by this repository's workflow
+  and readable by `hyperpolymath/bofj-kitt` (or public).
+. Replace bofj-kitt PR #159's two "Provide" steps with
+  `container: ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:…`
+  once a digest exists.
+. Enable code scanning (or accept those two checks being red).
+. Cross-repo: update the chora-registry (`gv-clade-index`) and `standards`
+  entries for this repository to the widened IS sentence.
+. Regenerate `CLAUDE.md` with `just claude-md` where `nickel` is installed (this
+  session applied the one IS line by hand to match the deed).
+. Signing: commits from this session are unsigned (no signing key was
+  configured here).
+
+== Next step
+
+Get one green, unmodified `rust-provers` build on `main`, then pin the digest
+in bofj-kitt.
+
+== Not done / not verified
+
+* No `just test` / `just quality` run; no hadolint; no aarch64.
+* Kani, Prusti, Aeneas and Rocq images: not built or run by this session.
+* The BerryWiki sync was not run (the `hyperpolymath/snifs` instructions at
+  `docs/wikis/README.adoc` were not reachable from this session); wiki pages
+  are staged in `docs/wikis/staged/` instead.

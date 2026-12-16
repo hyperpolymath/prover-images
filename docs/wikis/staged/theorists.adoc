@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= prover-images for theorists
+
+These images are not provers and hold no proofs or receipts. They fix the
+*checker environment* a receipt names, so a result can be tied to an image
+digest (PROOF-POLICY §8.2).
+
+The Rust lane runs Creusot (Pearlite contracts; Why3find with Alt-Ergo, Z3,
+CVC4, CVC5) and Verus (own Z3). The fixture crates prove only
+`add_one`-style contracts: they test that the checkers accept a true claim and
+reject a false one, nothing about the estate's own Rust code. Engineering
+proofs are not graded on the PWG ladder (PROOF-POLICY §8.1).
+
+Using Creusot and Verus on one function are not two
+independent witnesses (PROOF-POLICY §1.2).
