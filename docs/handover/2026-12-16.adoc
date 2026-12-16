@@ -21,8 +21,12 @@ observed, not what is hoped.
 * *The committed Containerfile has not built in CI.* The most recent run on
   `main` (2026-12-13, push) failed in every image build. For `rust-provers`
   the failing step is the Prusti download (`curl … prusti.zip`), which is a
-  later addition, not the Creusot or Verus steps. No digest was published
-  and no attestation exists.
+  later addition, not the Creusot or Verus steps. On `main`, no digest was published by that run.
+  *Hub report, not verified by this session:* the Creusot and Verus image was
+  published to ghcr on the owner's request from the unmerged draft #16 branch
+  (another thread). This session could not read ghcr (package API out of its
+  scope), so whether that digest exists, is attested, or matches the committed
+  Containerfile is unknown here.
 * Code scanning is not enabled on the repository, so the Hypatia and CodeQL
   `analyze (actions, none)` checks were red on `main` before and after PR #5.
 
@@ -30,7 +34,7 @@ observed, not what is hoped.
 
 . Fix or drop the failing Prusti download so the first unmodified CI build
   of `rust-provers` can succeed; then read the digest from that run.
-. Make the ghcr package `rust-provers` writable by this repository's workflow
+. First confirm whether the image published from #16 is the one to use (see above); if so, items 1 and 2 may already be partly done. Then make the ghcr package `rust-provers` writable by this repository's workflow
   and readable by `hyperpolymath/bofj-kitt` (or public).
 . Replace bofj-kitt PR #159's two "Provide" steps with
   `container: ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:…`

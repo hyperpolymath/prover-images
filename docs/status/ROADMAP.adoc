@@ -8,7 +8,7 @@ Incubating, experimental. The `rust-provers` image (Creusot 0.15.0, Verus
 0.2026.11.29.f823b28) was merged on 2026-12-07 and its four controls behaved
 in one local Podman run. No image has been published: the latest push run on
 `main` (2026-12-13) failed in every image build, and for `rust-provers` in the
-Prusti download step added after PR #5. See `docs/handover/2026-12-16.adoc`
+Prusti download step added after PR #5. A hub report (not verified here) says an image was published from the draft #16 branch. See `docs/handover/2026-12-16.adoc`
 and `docs/PROVER-IMAGES.adoc`.
 
 == Next actions
