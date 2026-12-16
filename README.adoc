@@ -156,13 +156,24 @@ none is installed here yet:
   Not in these images.
 |===
 
+== Registry list
+
+The public packages, verified by anonymous pull on 2026-12-16, are
+`creusot`, `verus` and `lean` under
+`ghcr.io/hyperpolymath/prover-images/`. The `agda`, `rocq`,
+`rust-provers` and `aeneas` images are defined and built here but are
+not published as public packages yet; Idris 2 has no image yet. The full
+list, with pull names, digests and contents, is
+link:docs/REGISTRY.adoc[`docs/REGISTRY.adoc`].
+
 == Using an image
 
 Reference images by digest, never by tag:
 
-----
-ghcr.io/hyperpolymath/prover-images/<image>@sha256:<64-hex-digest>
-----
+[source,bash]
+....
+docker pull ghcr.io/hyperpolymath/prover-images/<image>@sha256:<64-hex-digest>
+....
 
 The digest for a published image is printed in the summary of the successful
 publish run (`.github/workflows/prover-images.yml`); copy it from there into

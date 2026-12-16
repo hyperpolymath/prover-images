@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Registry list: prover images for the wider world
+
+This is the public registry list for the prover images: what exists, where
+to pull it, and what is not published yet. Checked 2026-12-16 by anonymous
+(no-login) GHCR tag listing; "public" below means an anonymous pull token
+was issued and tags were listed. Always pin by digest, never by tag: a tag
+can move, a digest cannot.
+
+== Published and public
+
+[cols="2,3,2",options="header"]
+|===
+| Package | Pull name (pin the digest) | Contents
+
+| `creusot`
+| `ghcr.io/hyperpolymath/prover-images/creusot@sha256:4d3b7b1bd0c30975165899f54e8eb3be42e51940330dc52fa93e4945a1f1da61`
+  (tag `v0.16.0` at check time)
+| Creusot 0.16.0 with Pearlite, its specification language.
+
+| `verus`
+| `ghcr.io/hyperpolymath/prover-images/verus@sha256:0c4e927db18ce967d3cd4373cf55c34e6b01a889d9e1e5d8f0611535dc699a5b`
+  (tag `release-0.2026.12.13.c2ee748` at check time)
+| Verus 0.2026.12.13.c2ee748, verifier for Rust systems code.
+
+| `lean`
+| `ghcr.io/hyperpolymath/prover-images/lean@sha256:6cb58942dab631324021102a8f0460a97ea9f33f2c6ca05cc5aab36d1ff1808c`
+  (tag `sha-c4c0e124be242b72686ca192a640e21126bc41f4` at check time)
+| Lean 4, core only, no Mathlib.
+|===
+
+Example:
+
+[source,bash]
+....
+docker pull ghcr.io/hyperpolymath/prover-images/lean@sha256:6cb58942dab631324021102a8f0460a97ea9f33f2c6ca05cc5aab36d1ff1808c
+....
+
+To get a digest yourself: pull by tag once, then read the `Digest:` line,
+or copy the digest printed in the successful publish run summary. Record
+the digest in your workflow or receipt; that is the immutable reference.
+
+== Defined in this repository, not yet published as packages
+
+These images are defined by Containerfiles and built in CI, but no public
+package existed under these names at check time (anonymous GHCR listing
+refused, and they do not appear in the account package list). Do not cite
+these pull names until a publish run prints a digest for them.
+
+[cols="2,3,2",options="header"]
+|===
+| Image | Intended pull name | Contents
+
+| `agda`
+| `ghcr.io/hyperpolymath/prover-images/agda` — *not published yet*
+| Agda (cubical mode included), dated Debian snapshot.
+
+| `rocq`
+| `ghcr.io/hyperpolymath/prover-images/rocq` — *not published yet*
+| Rocq, standard library only.
+
+| `rust-provers`
+| `ghcr.io/hyperpolymath/prover-images/rust-provers` — *not published yet*
+| Creusot/Pearlite, Verus, Kani 0.68.0, Prusti (2023 pin), Why3 and SMT
+  solvers (Alt-Ergo, CVC4, CVC5, Z3), Viper. Note `creusot` and `verus`
+  above are separate single-tool packages; this is the combined image.
+
+| `aeneas`
+| `ghcr.io/hyperpolymath/prover-images/aeneas` — *not published yet*
+| Aeneas + Charon (Rust-to-Lean translation), pinned by commit.
+|===
+
+== Not present at all
+
+Idris 2 has no image yet. Atoma, Chancel/Canonry and Bactrian are estate
+verification projects referenced in the README; none is in these images.
+Metamath is not present.
+
+Supported architecture is x86_64 Linux (`linux/amd64`); no arm64 claim.
+See link:PROVER-IMAGES.adoc[`docs/PROVER-IMAGES.adoc`] for pins, controls
+and caveats before citing a digest in a receipt.
