@@ -11,16 +11,16 @@ FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f0
 
 # Creusot: a git tag is a movable pointer, so the commit is checked after the
 # clone (rev-parse) and the build fails if the tag has been repointed.
-ARG CREUSOT_VERSION=0.15.0
-ARG CREUSOT_COMMIT=fd4d85b2c237ef93147e99f6a0c04acfc89a6a17
+ARG CREUSOT_VERSION=0.16.0
+ARG CREUSOT_COMMIT=bd2a1c60706e73bbf0ab720f2399467d5d22ec8c
 # Must equal the channel in that commit's rust-toolchain file (checked below).
-ARG CREUSOT_NIGHTLY=nightly-2026-08-03
+ARG CREUSOT_NIGHTLY=nightly-2026-10-26
 
 # Verus: upstream release asset, SHA-256 checked. It needs Rust 1.100.0 and
 # bundles its own Z3.
-ARG VERUS_VERSION=0.2026.11.29.f823b28
-ARG VERUS_SHA256=1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16
-ARG VERUS_RUST=1.100.0
+ARG VERUS_VERSION=0.2026.12.13.c2ee748
+ARG VERUS_SHA256=89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865
+ARG VERUS_RUST=1.100.1
 
 # rustup-init, SHA-256 checked (rustup 1.29.3, x86_64-unknown-linux-gnu).
 # Kani: official release bundle, SHA-256 checked; installer crate pinned
