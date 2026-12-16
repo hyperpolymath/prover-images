@@ -52,7 +52,8 @@ them.
 |===
 | ID | Claim (and the artefact that proves or tests it) | Token | PWG | Rocq leg | Lean leg | Receipt
 
-| — | No claims yet | — | — | — | — | —
+| RP-1 | Creusot 0.15.0 proves the fixture contract `add_one` (`tests/images/rust-provers/creusot-positive`) and rejects the false one (`creusot-negative`) | tested-only | n/a | — | — | none: one local Podman run 2026-12-07 (`docs/PROVER-IMAGES.adoc`), no CI receipt
+| RP-2 | Verus 0.2026.11.29.f823b28 verifies `positive.rs` and rejects `negative.rs` (`tests/images/rust-provers/verus-*`) | tested-only | n/a | — | — | none: same local run, Verus also run offline; no CI receipt
 |===
 
 == Trust boundary
@@ -61,7 +62,7 @@ List every axiom, `ASSUMED` boundary specification (third-party code, PROOF-POLI
 §1.1) and recorded exception (§4) here, with the claims that rest on it. Write
 "none" when there are none, so an empty section cannot read as an oversight.
 
-none
+Not hash-pinned inputs of the Rust-lane image (not proof assumptions): the apt layer, the opam repository index, the rustup channel manifests. Creusot controls need crates.io. No `ASSUMED` boundary specification is recorded. Creusot, Pearlite and Verus scopes apply only to the two-line fixtures; Kani, Prusti and Aeneas controls were not run by this session.
 
 == Verification commands
 

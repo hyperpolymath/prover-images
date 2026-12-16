@@ -9,7 +9,7 @@
 name = "prover-images"
 version = "0.1.0"
 revision = 1
-summary = "The pinned container images for the estate's theory proof checkers (Agda, Rocq, Lean), which proof gates run"
+summary = "The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run"
 description = """
 Prover Images — containerised service packaged as a verified
 cerro-torre .ctp bundle with Ed25519 signing and full provenance
