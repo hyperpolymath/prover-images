@@ -27,7 +27,7 @@ cmd_for() {
     case "$1" in
         agda) echo "agda --safe $2" ;;
         lean) echo "lean $2" ;;
-        creusot) echo "cargo creusot new proj >/dev/null && cp $2 proj/src/lib.rs && cd proj && CARGO_NET_OFFLINE=true cargo creusot" ;;
+        creusot) echo "rm -rf proj && cargo creusot new proj >/dev/null && cp $2 proj/src/lib.rs && cd proj && CARGO_NET_OFFLINE=true cargo creusot" ;;
         verus) echo "cp $2 t.rs && verus t.rs" ;;
         *) echo "error: unknown image '$1'" >&2; exit 2 ;;
     esac
