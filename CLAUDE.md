@@ -117,7 +117,7 @@ and FRG letters, and ECHIDNA's `TrustLevel`, are different schemes.
 # This repo: `prover-images`
 
 - **Identity** — chora id `#uuid"1bda00ae-367c-8569-a32f-5cc1a417ee1f"`; clade: none declared (optional placement); born 2026-11-18; forge `hyperpolymath/prover-images`.
-- **IS** — The pinned container images for the estate's theory proof checkers (Agda, Rocq, Lean), which proof gates run.
+- **IS** — The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run.
 - **IS-NOT** — a prover or proof kernel · the proof policy (standards decides) · a store of proofs or receipts (home repos keep those) · a general container registry
 - **Where it sits** — pipeline position **foundation**; chain `standards → prover-images → (estate proof gates)`; coordination = `standards`.
 - **Constraints here** (AGENTIC) — fail-closed; evidence-per-step; no-silent-skip; rerun-after-fix; release-claim-requires-hard-pass. Never: banned langs (above), secrets, state files in repo root, AGPL. Details: the deed's `(bot-directives (methodology) (coverage) (debt))` clauses.
