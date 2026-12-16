@@ -16,10 +16,9 @@ image:https://api.scorecard.dev/projects/github.com/hyperpolymath/prover-images/
 
 // ── Provenance & ecosystem ──────────────────────────────────────────────────
 
-The pinned container images for the estate's proof checkers, theory (Agda, Rocq, Lean) and the Rust lane (Creusot, Verus), which proof gates run
-
-[IMPORTANT]
-====
+The pinned container images for the estate's proof checkers: theory
+(Agda, Rocq, Lean) and the Rust lane (Creusot, Verus, Kani, Prusti,
+Aeneas/Charon), which the proof gates run.
 
 == What this is
 
@@ -53,14 +52,65 @@ which is the authoritative record — this README is the summary.
 | Rocq via opam, standard library only, plus docker/podman/nerdctl clients.
 
 | `rust-provers`
-| Creusot (Pearlite) and Verus, with Kani and Prusti, on pinned Rust
-  toolchains; toolchains live under `/opt` so nothing depends on `$HOME`
-  (a GitHub job `container:` sets `HOME=/github/home`).
+| The Rust lane in one image — Creusot, Verus, Kani and Prusti, separated
+  out in the table below. Toolchains live under `/opt` so nothing depends
+  on `$HOME` (a GitHub job `container:` sets `HOME=/github/home`).
 
 | `aeneas`
-| Aeneas + Charon for Rust-to-Lean functional translation, with Lean as the
-  checker for its negative control.
+| Aeneas + Charon, in its own image because its OCaml/Charon toolchain
+  conflicts with `rust-provers`; see the table below.
 |===
+
+=== The Rust lane, prover by prover
+
+Present means installed by that image's `Containerfile` at the pinned
+version. If a Rust prover is not listed here, it is not in these images —
+nothing below is aspirational.
+
+[cols="1,1,3",options="header"]
+|===
+| Tool | Present? | What it is, for the uninitiated
+
+| Creusot
+| Yes — `rust-provers`, 0.16.0
+| Deductive verifier: you write contracts on Rust functions, it proves the
+  code meets them for all inputs, not just tested ones.
+
+| Pearlite
+| Yes — with Creusot
+| Creusot's specification language, the notation contracts are written in.
+  Not a standalone prover; it has no line of its own in the image.
+
+| Verus
+| Yes — `rust-provers`, 0.2026.12.13.c2ee748
+| Verifier for Rust with its own specification syntax, aimed at systems
+  code; proves functional correctness against stated pre/postconditions.
+
+| Kani
+| Yes — `rust-provers`, 0.68.0
+| Bounded model checker: explores executions up to a bound to hunt panics,
+  overflows and undefined behaviour, especially at `unsafe`/FFI seams.
+
+| Prusti
+| Yes — `rust-provers`, v-2023-08-22-1715
+| Contract verifier built on Viper. Present, but pinned to the latest
+  upstream release (2023) and its matching old nightly — treat accordingly.
+
+| Aeneas
+| Yes — `aeneas` image, pinned by commit
+| Translates Rust to a functional model in Lean, where the actual proof
+  happens; translation alone is not a proof check.
+
+| Charon
+| Yes — `aeneas` image, pinned by commit
+| Aeneas's front end: extracts Rust into the intermediate form Aeneas
+  translates. Support tool, not a prover itself.
+|===
+
+Support, not Rust provers: Why3/why3find and the SMT solvers Alt-Ergo,
+CVC4, CVC5 and Z3 arrive with Creusot; Viper and Z3 are bundled with
+Prusti; Verus bundles its own Z3. Solvers discharge the goals the provers
+generate — listing them as provers would overclaim.
 
 == Using an image
 
