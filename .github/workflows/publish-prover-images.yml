@@ -9,9 +9,10 @@
 # owner must set public in GitHub (Packages > package settings).
 name: publish prover images
 on:
-  # pull_request exists ONLY so GitHub registers this workflow from a feature branch;
-  # the job below is guarded to run on workflow_dispatch and can never publish on a PR.
-  pull_request:
+  # push exists ONLY so GitHub registers this workflow from a feature branch;
+  # the job below is guarded to run on workflow_dispatch and can never publish on a push.
+  push:
+    branches: [feat/creusot-verus-images]
     paths:
       - '.github/workflows/publish-prover-images.yml'
   workflow_dispatch:
