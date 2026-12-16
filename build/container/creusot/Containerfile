@@ -78,6 +78,7 @@ RUN set -eu; \
 # Warm-up AND smoke test: the TRUE control must verify here, which also fills the
 # cargo cache so the offline test run (--network=none) can build.
 RUN set -eu; \
+    rustup default "${RUST_NIGHTLY}"; \
     cd /tmp; cargo creusot new warmup; cd warmup; cargo creusot; \
     cargo creusot version
 
