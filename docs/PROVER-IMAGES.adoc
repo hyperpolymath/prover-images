@@ -127,3 +127,24 @@ runs offline after a build-time warm-up; that, too, is unproven.
   Agda (Agda and Lean drafts exist). The Kani, Aeneas and Prusti pins have not
   been researched.
 . Where proofs and receipts live: in `mathesis`, not here (IS-NOT in the deed).
+
+=== Published to ghcr.io (2026-12-16)
+
+Published by `.github/workflows/publish-prover-images.yml` (manual dispatch, branch
+`feat/creusot-verus-images`, branch HEAD at dispatch): each run rebuilt the image, ran the
+TRUE and FALSE controls, and pushed *that same tested image*. Anonymous
+manifest fetch of both digests returned HTTP 200 (checked from outside GitHub
+Actions, no credentials), so they are pullable without a login.
+
+[cols="1,4,2",options="header"]
+|===
+| Image | Registry digest (use this in receipts) | Tag
+| creusot | `ghcr.io/hyperpolymath/prover-images/creusot@sha256:4d3b7b1bd0c30975165899f54e8eb3be42e51940330dc52fa93e4945a1f1da61` | `v0.16.0`
+| verus | `ghcr.io/hyperpolymath/prover-images/verus@sha256:0c4e927db18ce967d3cd4373cf55c34e6b01a889d9e1e5d8f0611535dc699a5b` | `release-0.2026.12.13.c2ee748`
+|===
+
+Not done: no provenance attestation (needs `attestations: write` and
+`artifact-metadata: write`, and an action not yet in `actions.lock`); no second
+registry mirror; the images were published from an unmerged branch, so the
+digests are not tied to a reviewed `main` commit. Agda and Lean are not
+published.
