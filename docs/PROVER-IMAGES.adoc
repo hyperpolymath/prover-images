@@ -65,11 +65,16 @@ Owner ruling 2026-12-01: estate Rust proof work runs from pinned prover-images,
 not ad-hoc installs. Owner direction 2026-12-15: the images must end up on a
 public registry so arena and other bots can pull them without credentials.
 
-*Status: written, NOT BUILT, NOT TESTED, NOT PUBLISHED.* The authoring session
-had no container engine. `.github/workflows/prover-images.yml` is the first
-build. There are therefore *no image digests yet*; none is claimed here. Every
-pin below was resolved from upstream (`git ls-remote` and the upstream's own
-files) on 2026-12-15 and is *UNVERIFIED by build* until that workflow is green.
+*Status: built and control-tested in CI (workflow_dispatch run 49682245424, 2026-12-16, commit `490355a`); NOT PUBLISHED.* Both images built from the committed Containerfiles on a GitHub-hosted runner and both TRUE/FALSE controls behaved: Creusot proved the correct contract (`Proved … ✔`) and rejected the wrong one (`proof failed`, `1 unproved file`); Verus verified the correct contract (`2 verified, 0 errors`) and rejected the wrong one (`postcondition not satisfied`, `1 verified, 1 errors`). The first CI runs found and fixed three defects (missing `autoconf`, no default rustup toolchain, a test-script directory collision). Build times: Verus about 24 minutes cold, Creusot about 12. *There are still no registry digests*: the values below are local image ids from that run, which differ between builds (the images are not bit-for-bit reproducible) and become registry digests only when published.
+
+[cols="1,3",options="header"]
+|===
+| Image | Local image id (run 49682245424)
+| creusot | `sha256:c0deda48adbbdbc01aaeabbe3a263e0c0b71c41691622141b61540c4de42fca2`
+| verus | `sha256:d08eb6e9c2e6de74989173cafa5a135d87d7ad351dfda68798beb6358c374360`
+|===
+
+Pins were resolved from upstream on 2026-12-15. A pin that CI did not exercise is listed under "Not verified" below.
 
 [cols="2,4,4",options="header"]
 |===
@@ -111,7 +116,7 @@ runs offline after a build-time warm-up; that, too, is unproven.
 
 === Next, in order
 
-. Owner or a bot triggers the CI run; fix whatever the first build exposes.
+. Make CI run automatically on the PR (workflow runs were not starting for this bot-authored PR; the controls above came from workflow_dispatch).
 . Regenerate `.github/workflows/actions.lock` with `gh actions-lock`.
 . Publish: push to `ghcr.io/hyperpolymath/prover-images/<name>` by digest, then
   the owner sets the packages public in GitHub (a first push is private). The
