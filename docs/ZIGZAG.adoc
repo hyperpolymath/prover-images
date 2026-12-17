@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Zigzag testing declaration
+
+Per `hyperpolymath/zigzag-testing`: aspect-crossing routes, receipts,
+derived grades. This repository is *ungraded*.
+
+== Declared route (candidate)
+
+Aspects: build (digest-pinned base), proof (positive control accepted),
+rejection (negative control rejected for the right reason), registry
+(published vs do-not-cite truth), receipt (PWG-1 fail-closed).
+Route: build image -> run positive control -> run negative control ->
+check registry claim matches publish state -> emit receipt naming digest.
+Fault injection: wrong-reason rejection must fail the run.
+
+== Receipt state
+
+* Done: route/aspect inventory declared; controls exist per image.
+* Owed: machine zigzag receipt from CI; canonical `CI / gate` name so the
+  receipt can name an honest gate; Idris correspondence (N/A unless an
+  executor is adopted); Mathesis atlas grade (derived only).
+* Grade: ungraded. No grade is claimed.

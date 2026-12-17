@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MPL-2.0
+title: "[general] "
+body:
+  - type: textarea
+    id: topic
+    attributes:
+      label: Topic
+      description: "Questions and discussion. Vulnerability reports go via .github/SECURITY.md, privately — not here."
+    validations:
+      required: true

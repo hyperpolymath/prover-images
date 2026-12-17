@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MPL-2.0
+# Manifest for the proven umbrella gate (schema proven/manifest/v1).
+# Declared 2026-12-17. The controls and benches already exist; this manifest
+# declares them in canonical form. It does not claim a grade.
+schema = "proven/manifest/v1"
+
+[categories.smoke.shell]
+command = "ls tests/images"
+
+[languages.ignore.containerfile]
+reason = "images are exercised by positive/negative controls per image, not a language test runner"
+
+[taxonomy]
+smoke = "enforced"
+regression = "enforced"
+contract = "enforced"
+drift = { planned = "2027-02-28" }
+e2e = { planned = "2027-01-31" }
+unit = { na = "container definitions; behaviour is checker acceptance/rejection, covered by controls" }
+bench = "enforced"
+mutation = { na = "negative controls are the mutation that matters: wrong-reason rejection counts as failure" }
+fuzz = { na = "inputs are pinned proof artefacts, not untrusted parsers" }
+chaos = { na = "batch image builds; failure mode is a hollow gate, covered adversarially" }
