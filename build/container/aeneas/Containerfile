@@ -32,10 +32,11 @@ RUN set -eu; \
     opam init -y --bare --disable-sandboxing; \
     opam switch create "${OCAML_VERSION}"; \
     eval "$(opam env)"; \
-    opam install ./src/aeneas.opam ./tests/test_runner/aeneas_test_runner.opam --deps-only -y; \
     git clone --quiet https://github.com/AeneasVerif/charon charon; \
     git -C charon checkout --quiet "${CHARON_COMMIT}"; \
     test "$(git -C charon rev-parse HEAD)" = "${CHARON_COMMIT}"; \
+    opam install --deps-only -y ./src/aeneas.opam ./tests/test_runner/aeneas_test_runner.opam \
+      ./charon/charon.opam ./charon/name_matcher_parser.opam; \
     (cd charon/charon && rustup component add rustfmt); \
     make -C charon build-charon-rust; \
     make -C charon charon-ml/src/CharonVersion.ml; \

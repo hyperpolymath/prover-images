@@ -17,7 +17,7 @@ pieces of evidence. Historical test notes below apply to their dated builds.
 | `ats2` | `build/container/ats2/Containerfile` | ATS2-Postiats 0.4.2 from the exact archive in PROOF-POLICY §1.3. Checks a static interface and a linear value consumed once, then rejects an unconsumed value. An entry in the standards checker registry remains a separate decision.
 | `idris2` | `build/container/idris2/Containerfile` | Idris 2 0.8.0 bootstrapped with Chez Scheme. Reflexivity controls cover type checking only. ABI correspondence, ownership, marshalling, calling conventions and Zig implementation refinement remain consumer obligations.
 | `creusot` | `build/container/creusot/Containerfile` | Creusot 0.16.0 with Pearlite. Restored from #16.
-| `verus` | `build/container/verus/Containerfile` | Verus 0.2026.12.13.c2ee748 and Z3 4.16.0 built from source. Restored from #16.
+| `verus` | `build/container/verus/Containerfile` | Verus 0.2026.12.13.c2ee748 with bundled Z3. Uses the same checksum and Rust toolchain as the combined image.
 | `agda` | `build/container/agda/Containerfile` | Debian `agda-bin 2.6.4.3-1+b2` from `snapshot.debian.org` timestamp `20261105T000000Z`
 | `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
 | `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.16.0 (tag `v0.16.0`, commit `bd2a1c60706e73bbf0ab720f2399467d5d22ec8c`, Pearlite) and Verus 0.2026.12.13.c2ee748 (release zip, SHA256 `89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865`); Rust `nightly-2026-10-26` and `1.100.1`; rustup-init 1.29.3 SHA256-checked

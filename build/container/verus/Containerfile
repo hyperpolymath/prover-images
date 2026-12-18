@@ -1,94 +1,35 @@
 # SPDX-License-Identifier: MPL-2.0
-#
-# Verus release/0.2026.12.13.c2ee748 (the latest non-rolling release tag) built
-# from source at its pinned commit. It expects Rust 1.100.1 (rust-toolchain.toml)
-# and Z3 4.16.0 (source/cargo-verus-toolchains/src/external_deps.rs).
-#
-# Z3 is built from the pinned tag z3-4.16.0 (commit below) rather than
-# downloaded: Verus's get-z3.sh carries no checksum and release assets could not
-# be fetched by the authoring session, so no SHA256 was invented. Building from
-# the commit is the cryptographic pin. Python is a BUILD-TIME dependency of
-# Z3's CMake build only; it is in the discarded z3-build stage, not in the image.
-#
-# Guix is the estate's packaging preference. As far as known neither Verus nor
-# this Z3 version is packaged in Guix, so upstream is pinned by commit.
-# (Not re-verified against a Guix channel.)
-
-FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS z3-build
-ARG Z3_TAG=z3-4.16.0
-ARG Z3_COMMIT=ddb49568d3520e99799e364fb22f35fc67d887b1
-RUN set -eu; \
-    apt-get update; \
-    apt-get install --no-install-recommends -y \
-      ca-certificates git build-essential cmake ninja-build python3; \
-    git clone --quiet --branch "${Z3_TAG}" https://github.com/Z3Prover/z3 /z3; \
-    test "$(git -C /z3 rev-parse HEAD)" = "${Z3_COMMIT}"; \
-    cmake -S /z3 -B /z3/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-      -DZ3_BUILD_LIBZ3_SHARED=OFF -DZ3_BUILD_PYTHON_BINDINGS=OFF; \
-    ninja -C /z3/build z3; \
-    /z3/build/z3 --version | grep -F "Z3 version 4.16.0"
-
+# Use the same verified upstream release as the combined Rust image.
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
-
-ARG VERUS_TAG=release/0.2026.12.13.c2ee748
-ARG VERUS_COMMIT=c2ee7483d80a0141c54b29955b53c1b4f8774bf6
-ARG RUST_VERSION=1.100.1
-ARG CARGO_MAKE_VERSION=0.37.24
+ARG VERUS_VERSION=0.2026.12.13.c2ee748
+ARG VERUS_SHA256=89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865
+ARG VERUS_RUST=1.100.1
 ARG RUSTUP_VERSION=1.29.3
 ARG RUSTUP_SHA256=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
-
+ENV RUSTUP_HOME=/opt/rust/rustup CARGO_HOME=/opt/rust/cargo \
+    PATH="/opt/rust/cargo/bin:/opt/verus/verus-x86-linux:${PATH}" \
+    LANG=C.UTF-8 LC_ALL=C.UTF-8
 RUN set -eu; \
     apt-get update; \
-    apt-get install --no-install-recommends -y \
-      ca-certificates curl git bash build-essential pkg-config libssl-dev; \
-    apt-get clean; rm -rf /var/lib/apt/lists/*
-
-ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
-
-RUN useradd --create-home --uid 1001 --user-group prover
+    apt-get install -y --no-install-recommends ca-certificates curl unzip build-essential; \
+    rm -rf /var/lib/apt/lists/*; \
+    curl -fsSL --retry 3 "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init" -o /tmp/rustup-init; \
+    echo "$RUSTUP_SHA256  /tmp/rustup-init" | sha256sum -c -; \
+    chmod +x /tmp/rustup-init; \
+    /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain "${VERUS_RUST}"; \
+    rm /tmp/rustup-init; \
+    curl -fsSL --retry 3 "https://github.com/verus-lang/verus/releases/download/release%2F${VERUS_VERSION}/verus-${VERUS_VERSION}-x86-linux.zip" -o /tmp/verus.zip; \
+    echo "$VERUS_SHA256  /tmp/verus.zip" | sha256sum -c -; \
+    unzip -q /tmp/verus.zip -d /opt/verus; rm /tmp/verus.zip; \
+    chmod -R a+rX /opt/verus /opt/rust; \
+    useradd --create-home --uid 1001 --user-group prover; \
+    chown prover:prover "$CARGO_HOME"
 USER prover
 WORKDIR /home/prover
-ENV PATH="/home/prover/.cargo/bin:${PATH}"
-
-COPY --from=z3-build /z3/build/z3 /home/prover/z3
-ENV VERUS_Z3_PATH=/home/prover/z3
-
-RUN set -eu; \
-    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
-      --output /tmp/rustup-init \
-      "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/x86_64-unknown-linux-gnu/rustup-init"; \
-    echo "${RUSTUP_SHA256}  /tmp/rustup-init" | sha256sum --check --strict; \
-    chmod +x /tmp/rustup-init; \
-    /tmp/rustup-init -y --profile minimal --default-toolchain none; \
-    rm /tmp/rustup-init
-
-RUN set -eu; \
-    git clone --quiet --branch "${VERUS_TAG}" https://github.com/verus-lang/verus /home/prover/verus; \
-    test "$(git -C /home/prover/verus rev-parse HEAD)" = "${VERUS_COMMIT}"; \
-    grep -F "channel = \"${RUST_VERSION}\"" /home/prover/verus/rust-toolchain.toml; \
-    grep -F 'Z3_VERSION: &str = "4.16.0"' /home/prover/verus/source/cargo-verus-toolchains/src/external_deps.rs
-
-# Build with the documented cargo-make path (BUILD.md); vargo is deprecated.
-RUN set -eu; \
-    cd /home/prover/verus/source; \
-    rustup toolchain install; \
-    cargo install --locked --version "${CARGO_MAKE_VERSION}" cargo-make; \
-    cp /home/prover/z3 ./z3; \
-    cargo make build
-
-ENV PATH="/home/prover/verus/source/target-verus/release:${PATH}"
-
-# Smoke test: Verus runs and reports the solver it will use.
-RUN verus --version
-
+RUN verus --version | grep -F "Version: ${VERUS_VERSION}" && /opt/verus/verus-x86-linux/z3 --version
 LABEL org.opencontainers.image.title="prover-images/verus" \
-      org.opencontainers.image.description="Verus ${VERUS_TAG} from source, Rust ${RUST_VERSION}, Z3 4.16.0 from source" \
+      org.opencontainers.image.description="Standalone Verus ${VERUS_VERSION}, Rust ${VERUS_RUST} and bundled Z3" \
       org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
-      org.opencontainers.image.licenses="MPL-2.0" \
-      org.opencontainers.image.version="${VERUS_TAG}" \
-      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
-      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      org.opencontainers.image.version="${VERUS_VERSION}" \
       io.hyperpolymath.checker="verus" \
-      io.hyperpolymath.checker.version="${VERUS_TAG}" \
-      io.hyperpolymath.checker.commit="${VERUS_COMMIT}" \
-      io.hyperpolymath.z3.commit="ddb49568d3520e99799e364fb22f35fc67d887b1"
+      io.hyperpolymath.checker.verus.archive.sha256="${VERUS_SHA256}"
