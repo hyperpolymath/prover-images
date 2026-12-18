@@ -5,6 +5,7 @@
 set -eu
 candle < "$1.ml" > transcript 2>&1 || { tail -20 transcript; exit 2; }
 tail -18 transcript
+printf '\n'
 if grep -Eq 'ERROR:|EXCEPTION:' transcript; then exit 2; fi
 case "$1" in
     Positive)

@@ -160,6 +160,10 @@ for name in "${images[@]}"; do
         # the per-control choice; say so, because "offline" then no longer holds.
         netargs=(); [ "$net" = "none" ] && netargs=(--network=none)
         case "${RUN_ARGS:-}" in *--network*) netargs=(); echo "NOTE  RUN_ARGS sets --network: controls are NOT offline" ;; esac
+        # Map rootless Podman output back to the invoking user for cleanup.
+        if [ "${ENGINE##*/}" = podman ] && [ "$(id -u)" != 0 ]; then
+            netargs+=(--userns=keep-id:uid=1001,gid=1001)
+        fi
         # shellcheck disable=SC2086
         run() { "$ENGINE" run --rm ${netargs[@]+"${netargs[@]}"} ${RUN_ARGS:-} -v "$work:/w" -w /w "$img" bash -c "$1"; }
 
