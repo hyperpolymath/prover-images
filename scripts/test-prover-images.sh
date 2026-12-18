@@ -8,8 +8,7 @@
 # negative, or a negative that fails for a reason other than the checker
 # rejecting the claim, is a FAIL.
 #
-# Usage: test-prover-images.sh [agda|lean|rocq|rust-provers|aeneas ...]
-#        (default: agda lean rocq rust-provers; an image that is not built is a FAIL)
+# Usage: test-prover-images.sh [IMAGE ...] (default: all managed images)
 #        rocq and rust-provers also check docker/podman/nerdctl client
 #        versions (client-only; no daemon or socket required), and
 #        rust-provers checks cargo --version.
@@ -32,7 +31,7 @@ TAG="${TAG:-candidate}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 command -v "$ENGINE" >/dev/null 2>&1 || { echo "error: no container engine '$ENGINE'" >&2; exit 2; }
 
-images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rocq rust-provers aeneas)
+images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rocq candle metamath pwg1-receipt idris2 spark ats2 rust-provers aeneas creusot verus)
 fail=0
 
 # Podman calls this `image exists`; Docker and nerdctl expose `image inspect`.
@@ -59,22 +58,45 @@ controls_for() {
             echo "negative|.|none|agda --safe Negative.agda|refl !=|!= .*of type|Cannot " ;;
         lean)
             echo "positive|.|none|lean Positive.lean|"
-            echo "negative|.|none|lean Negative.lean|type mismatch|The rfl tactic|not definitionally equal|error" ;;
+            echo "negative|.|none|lean Negative.lean|[Tt]ype mismatch|The rfl tactic|not definitionally equal|Not a definitional equality" ;;
         rocq)
             echo "positive|.|none|rocq compile Positive.v|"
             echo "negative|.|none|rocq compile Negative.v|Unable to unify|Cannot " ;;
-        rust-provers)
+        candle)
+            echo "positive|.|none|bash control.sh Positive|"
+            echo "negative|.|none|bash control.sh Negative|^Candle rejected invalid TRANS" ;;
+        metamath)
+            echo "positive|.|none|check-mm Positive.mm|"
+            echo "negative|.|none|check-mm Negative.mm|does not match the statement being proved" ;;
+        pwg1-receipt)
+            echo "positive|.|none|check-pwg1-receipt positive.receipt|"
+            echo "floating tag negative|.|none|check-pwg1-receipt negative-floating-tag.receipt|FAIL rocq image not digest-pinned"
+            echo "duplicate negative|.|none|cat positive.receipt positive.receipt > duplicate && check-pwg1-receipt duplicate|FAIL commit not a 40-hex SHA" ;;
+        idris2)
+            echo "positive|.|none|idris2 --check Positive.idr|"
+            echo "negative|.|none|idris2 --check Negative.idr|Mismatch between|Can't solve constraint|[Cc]an't unify" ;;
+        ats2)
+            echo "positive|.|none|patsopt --typecheck -s Interface.sats && patsopt --typecheck -d Positive.dats|"
+            echo "negative|.|none|patsopt --typecheck -d Negative.dats|linear dynamic variable .* needs to be consumed" ;;
+        spark)
+            local prove="gnatprove -P check.gpr --mode=prove --report=all --checks-as-errors=on --prover=z3 -j1"
+            echo "positive|positive|none|$prove > proof.log 2>&1 && grep -F 'assertion proved' proof.log|"
+            echo "negative|negative|none|$prove|assertion might fail" ;;
+        creusot|rust-provers)
             echo "creusot positive|creusot-positive|net|cargo creusot|"
             echo "creusot negative|creusot-negative|net|cargo creusot|[Uu]nproved|[Pp]roof failed|[Ff]ailed to prove|✘"
-            echo "verus positive|verus-positive|none|verus positive.rs|"
-            echo "verus negative|verus-negative|none|verus negative.rs|postcondition not satisfied"
+            [ "$1" = rust-provers ] || return 0
+            controls_for verus
             echo "kani positive|.|none|kani kani-positive.rs|"
             echo "kani negative|.|none|kani kani-negative.rs|VERIFICATION:- FAILED|assertion failed"
             echo "prusti positive|.|none|prusti-rustc --crate-type=lib prusti-positive.rs|"
             echo "prusti negative|.|none|prusti-rustc --crate-type=lib prusti-negative.rs|[Vv]erification error|overflow" ;;
+        verus)
+            echo "verus positive|verus-positive|none|verus positive.rs|"
+            echo "verus negative|verus-negative|none|verus negative.rs|postcondition not satisfied" ;;
         aeneas)
             echo "aeneas positive|positive|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_positive.llbc && grep -R add_one . --include=*.lean|"
-            echo "aeneas negative|negative|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_negative.llbc && grep -R add_one . --include=*.lean && printf 'theorem false_claim : (1:Nat) = 2 := rfl\n' > FalseClaim.lean && lean FalseClaim.lean|type mismatch|not definitionally equal" ;;
+            printf '%s\n' "aeneas negative|negative|none|charon cargo --preset=aeneas && aeneas -backend lean aeneas_negative.llbc && grep -R add_one . --include=*.lean && printf 'theorem false_claim : (1:Nat) = 2 := rfl\n' > FalseClaim.lean && lean FalseClaim.lean|[Tt]ype mismatch|not definitionally equal" ;;
         *) echo "error: unknown image '$1'" >&2; exit 2 ;;
     esac
 }
@@ -113,10 +135,21 @@ check_tools() {
 for name in "${images[@]}"; do
     img="prover-images/${name}:${TAG}"
     dir="$here/tests/images/$name"
+    case "$name" in
+        pwg1-receipt) dir="$here/tests/pwg1" ;;
+        creusot|verus) dir="$here/tests/images/rust-provers" ;;
+    esac
     if ! image_exists "$img"; then
         echo "FAIL  $name: image $img not built"; fail=1; continue
     fi
     echo "== $name ($img) =="
+    title=$("$ENGINE" image inspect --format '{{index .Config.Labels "org.opencontainers.image.title"}}' "$img")
+    if [ "$title" != "prover-images/$name" ]; then
+        echo "FAIL  $name: unexpected OCI title '$title'"; fail=1; continue
+    fi
+    if [ "$("$ENGINE" run --rm --network=none "$img" id -u)" != 1001 ]; then
+        echo "FAIL  $name: expected default UID 1001"; fail=1; continue
+    fi
     check_tools "$name"
     controls="$(controls_for "$name")" || exit 2
     while IFS= read -r line; do
@@ -135,6 +168,10 @@ for name in "${images[@]}"; do
         # the per-control choice; say so, because "offline" then no longer holds.
         netargs=(); [ "$net" = "none" ] && netargs=(--network=none)
         case "${RUN_ARGS:-}" in *--network*) netargs=(); echo "NOTE  RUN_ARGS sets --network: controls are NOT offline" ;; esac
+        # Map rootless Podman output back to the invoking user for cleanup.
+        if [ "${ENGINE##*/}" = podman ] && [ "$(id -u)" != 0 ]; then
+            netargs+=("--userns=keep-id:uid=1001,gid=1001")
+        fi
         # shellcheck disable=SC2086
         run() { "$ENGINE" run --rm ${netargs[@]+"${netargs[@]}"} ${RUN_ARGS:-} -v "$work:/w" -w /w "$img" bash -c "$1"; }
 
@@ -148,7 +185,7 @@ for name in "${images[@]}"; do
             if out="$(run "$cmd" 2>&1)"; then
                 echo "FAIL  $name $label was ACCEPTED (the checker accepts a false claim)"
                 printf '%s\n' "$out" | sed 's/^/      /'; fail=1
-            elif grep -E -q "$re" <<<"$out"; then
+            elif [ "$?" -lt 125 ] && [ -n "$re" ] && grep -E -q "$re" <<<"$out"; then
                 echo "PASS  $name $label rejected by the checker"; printf '%s\n' "$out" | sed 's/^/      /'
             else
                 echo "FAIL  $name $label failed, but not with a checker rejection"

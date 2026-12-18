@@ -16,121 +16,92 @@ image:https://api.scorecard.dev/projects/github.com/hyperpolymath/prover-images/
 
 // ── Provenance & ecosystem ──────────────────────────────────────────────────
 
-The pinned container images for the estate's proof checkers: theory
-(Agda, Rocq, Lean) and the Rust lane (Creusot, Verus, Kani, Prusti,
-Aeneas/Charon), which the proof gates run.
+Choose a proof checker by task, then pin the published image digest in
+your proof receipt. All recipes target x86_64 Linux and run as `prover`
+(UID 1001).
 
-== What this is
+== Which image do I need?
 
-This repository builds the estate's pinned container images for its proof
-checkers: the theory lane (Agda, Rocq, Lean) and the Rust lane (Creusot,
-Verus, Kani, Prusti, Aeneas/Charon). The point is receipt integrity: a proof
-receipt can name the exact image its checker ran in, by digest, so the result
-can be rechecked later in the same environment rather than a similar one.
+The names below follow `ghcr.io/hyperpolymath/prover-images/`.
+*Public* means the recorded digest resolved anonymously on 2026-12-18.
+*Candidate* means a build recipe and controls exist here, with no public
+digest confirmed. A successful build alone does not establish publication.
+See link:docs/REGISTRY.adoc[public digests and installation] and
+link:docs/PROVER-IMAGES.adoc[version pins, tests and limitations].
 
-Every image is defined by a `Containerfile` under `build/container/`, built
-on a digest-pinned Debian base, and ends as the non-root user `prover`
-(uid 1001). Checker versions are pinned in the Containerfiles; several
-downloads are SHA-256 checked at build time. The full pin table, test
-evidence and caveats are in link:docs/PROVER-IMAGES.adoc[`docs/PROVER-IMAGES.adoc`],
-which is the authoritative record — this README is the summary.
-
-== The images, by proof logic
-
-=== First level: Agda and cubical
-
-[cols="1,3",options="header"]
+[cols="2,2,4,2",options="header"]
 |===
-| Image | Contents
+| Package | Role | What you get | Registry
 
-| `agda`
-| Agda from a dated Debian snapshot (`snapshot.debian.org`), so the package
-  version is fixed rather than floating with the archive. This is the
-  first-level theory checker, including Agda's cubical mode where a proof
-  uses it; no separate cubical image exists.
-|===
+| `creusot` | Rust verifier
+| Creusot 0.16.0, Pearlite contracts, Why3 and supporting solvers.
+| Public
 
-=== Proof witness: Lean and Rocq
+| `verus` | Rust verifier
+| Verus 0.2026.12.13.c2ee748 and Z3.
+| Public
 
-[cols="1,3",options="header"]
-|===
-| Image | Contents
+| `lean` | Theory checker
+| Lean 4.35.0 core. Bring your own Mathlib.
+| Public
 
-| `lean`
-| Lean 4 from the upstream archive, SHA-256 checked, core only (no Mathlib).
+| `rust-provers` | Rust bundle
+| Creusot with Pearlite, Verus, Kani 0.68.0 and Prusti (2023 pin).
+  Includes Why3, Viper, solvers and container clients. Aeneas is separate.
+| Candidate
 
-| `rocq`
-| Rocq via opam, standard library only, plus docker/podman/nerdctl clients.
-|===
+| `aeneas` | Rust translation bundle
+| Charon extracts Rust, Aeneas translates it, and Lean checks proofs.
+  Translation alone establishes no theorem about the source.
+| Candidate
 
-Lean and Rocq are the independent witness legs alongside Agda: a strong
-receipt has the same claim checked across provers that do not share a
-kernel, rather than one prover marking its own homework.
+| `agda` | Theory checker
+| Agda 2.6.4.3 with cubical mode.
+| Candidate
 
-=== The verified prover: receipts, not another kernel
+| `rocq` | Theory checker
+| Rocq 9.3.0, standard library and container clients.
+| Candidate
 
-There is no separate "verified prover" image. What exists is
-`scripts/check-pwg1-receipt.sh`, which verifies PWG-1 receipts fail-closed:
-all three theory witnesses present, digest-pinned, on the same source
-commit, Rocq/Lean legs `RECONCILED`. The grade is derived from receipts
-(Mathesis), not assigned by the checker. Metamath is not present.
+| `candle` | Verified prover project
+| Candle's higher-order logic kernel, CakeML x64 REPL and HOL Light sources.
+| Candidate
 
-=== Engineering provers: Idris and the Rust lane
+| `metamath` | Independent witness
+| Metamath CLI and `check-mm` batch checker. Supply your own proof database.
+| Candidate
 
-[cols="1,1,3",options="header"]
-|===
-| Tool | Present? | What it is, for the uninitiated
+| `pwg1-receipt` | Receipt checker
+| `check-pwg1-receipt FILE` checks the three image pins, common source
+  commit and reconciliation fields. It does not run proofs or award a grade.
+| Candidate
 
-| Idris 2
-| No image yet
-| Dependently typed language used across the estate for ABI and interface
-  proofs. Referenced here because it belongs in this table; it is not
-  installed in any image in this repository yet.
+| `idris2` | Dependent type checker
+| Idris 2 0.8.0 and standard libraries on Chez Scheme for type and ABI proofs.
+| Candidate
 
-| Creusot
-| Yes — `rust-provers`, 0.16.0
-| Deductive verifier: you write contracts on Rust functions, it proves the
-  code meets them for all inputs, not just tested ones.
+| `spark` | Ada verification bundle
+| GNATprove 16.2.0-1, GNAT, GPRbuild, Why3 and bundled solvers for SPARK.
+| Candidate
 
-| Pearlite
-| Yes — with Creusot
-| Creusot's specification language, the notation contracts are written in.
-  Not a standalone prover; it has no line of its own in the image.
-
-| Verus
-| Yes — `rust-provers`, 0.2026.12.13.c2ee748
-| Verifier for Rust with its own specification syntax, aimed at systems
-  code; proves functional correctness against stated pre/postconditions.
-
-| Kani
-| Yes — `rust-provers`, 0.68.0
-| Bounded model checker: explores executions up to a bound to hunt panics,
-  overflows and undefined behaviour, especially at `unsafe`/FFI seams.
-
-| Prusti
-| Yes — `rust-provers`, v-2023-08-22-1715
-| Contract verifier built on Viper. Present, but pinned to the latest
-  upstream release (2023) and its matching old nightly — treat accordingly.
-
-| Aeneas
-| Yes — `aeneas` image, pinned by commit
-| Translates Rust to a functional model in Lean, where the actual proof
-  happens; translation alone is not a proof check. Separate image because
-  its OCaml/Charon toolchain conflicts with `rust-provers`.
-
-| Charon
-| Yes — `aeneas` image, pinned by commit
-| Aeneas's front end: extracts Rust into the intermediate form Aeneas
-  translates. Support tool, not a prover itself.
+| `ats2` | Linear type checker
+| ATS2-Postiats 0.4.2 `patsopt` for static interfaces and implementations.
+| Candidate
 |===
 
-Present means installed by that image's `Containerfile` at the pinned
-version. If a prover is not listed as present, it is not in these images.
-Support, not Rust provers: Why3/why3find and the SMT solvers Alt-Ergo,
-CVC4, CVC5 and Z3 arrive with Creusot; Viper and Z3 are bundled with
-Prusti; Verus bundles its own Z3. Solvers discharge the goals the provers
-generate — listing them as provers would overclaim. Toolchains live under
-`/opt` so nothing depends on `$HOME`.
+Pearlite is Creusot's contract language. Kani and Prusti are available in
+the Rust bundle recipe only. Charon ships with Aeneas. Docker, Podman and
+nerdctl are client tools in `rocq` and `rust-provers`. Running a prover does
+not require giving it a host socket.
+
+=== What verification covers
+
+https://cakeml.org/candle.html[Candle's upstream soundness theorem] concerns
+theorems exported via the kernel channel. The image tests exercise that
+channel and an invalid inference. They do not prove that this build matches
+the formal machine-code model. Metamath supplies a separate proof language.
+The PWG-1 checker validates receipt fields only. Mathesis and the canon
+reader determine the grade from evidence.
 
 === Estate verification work not in these images
 
@@ -140,6 +111,14 @@ none is installed here yet:
 [cols="1,3",options="header"]
 |===
 | Project | Status
+
+| https://github.com/hyperpolymath/quintessence[Quintessence]
+| Alpha Elixir/OTP verification prototype for sequential code, protocol
+  models and interface contracts. Its output is not a proof certificate.
+
+| https://github.com/hyperpolymath/Apodeixis.jl[Apodeixis.jl]
+| Early Julia verification project. Its executable currently audits source
+  policy. Contract, numeric and FFI proof workflows remain in development.
 
 | https://github.com/hyperpolymath/Atoma[Atoma]
 | Experimental source-bound verification for a closed Zig subset; not yet a
@@ -156,16 +135,6 @@ none is installed here yet:
   Not in these images.
 |===
 
-== Registry list
-
-The public packages, verified by anonymous pull on 2026-12-16, are
-`creusot`, `verus` and `lean` under
-`ghcr.io/hyperpolymath/prover-images/`. The `agda`, `rocq`,
-`rust-provers` and `aeneas` images are defined and built here but are
-not published as public packages yet; Idris 2 has no image yet. The full
-list, with pull names, digests and contents, is
-link:docs/REGISTRY.adoc[`docs/REGISTRY.adoc`].
-
 == Using an image
 
 Reference images by digest, never by tag:
@@ -181,19 +150,20 @@ the consuming workflow. A floating tag would silently change the checker
 under a receipt, which is exactly what this repository exists to prevent.
 
 Publication happens only from a push to `main` in this repository: pull
-requests build and run the controls without registry credentials. Published
-digests carry GitHub build-provenance attestation. Supported architecture is
+requests build and run the controls without logging in to GHCR. The workflow
+requests a GitHub attestation after checking the published digest. The three
+historical public digests have no verified attestation in this inventory.
+Supported architecture is
 x86_64 Linux (`linux/amd64`); there is no arm64 claim.
 
 == Controls
 
-Each image carries a positive control (a proof that must be accepted) and a
-negative control (a proof that must be rejected with a checker diagnostic) in
-`tests/images/`, run by `scripts/test-prover-images.sh`. A negative control
-that fails for the wrong reason — a crash, a missing file, a network error —
-counts as a failure, not a pass. `scripts/check-pwg1-receipt.sh` additionally
-verifies PWG-1 receipts fail-closed: all three theory witnesses present,
-digest-pinned, on the same source commit, Rocq/Lean legs `RECONCILED`.
+Run `bash scripts/test-prover-images.sh IMAGE` for a locally built
+`prover-images/IMAGE:candidate`. The runner defaults to Podman. Select
+`ENGINE=docker` or `ENGINE=nerdctl` to use another host runtime. Tests
+check UID 1001, a valid example and an expected rejection diagnostic.
+Receipt fixtures live in `tests/pwg1/`. The standalone Rust checks reuse
+`tests/images/rust-provers/`. Creusot fixtures require network access.
 
 == Status and caveats
 

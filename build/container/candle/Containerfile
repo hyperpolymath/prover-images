@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MPL-2.0
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl build-essential patch python3
+WORKDIR /src
+ARG CANDLE_COMMIT=1ce3c4022c41517228c66d61cee6a4ee4918d174
+ARG CANDLE_SHA256=ef7789d30728640f05c566d02d8e891567077e4c06d53d8c291a1d33b8965a67
+ARG CAKE_SHA256=d26f9e97934b50a8eead34c28a94229bc8dcfc7d58129c7abce90087eb180a1b
+RUN set -eu; \
+    curl -fsSL --retry 3 "https://codeload.github.com/CakeML/candle/tar.gz/${CANDLE_COMMIT}" -o /tmp/candle.tar.gz; \
+    echo "$CANDLE_SHA256  /tmp/candle.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/candle.tar.gz --strip-components=1; \
+    grep -Fx 'VERSION=3755' build-instructions.sh; \
+    mkdir -p candle/build; \
+    curl -fsSL --retry 3 https://cakeml.org/regression/artefacts/3755/cake-x64.tar.gz -o candle/build/cake-x64.tar.gz; \
+    echo "$CAKE_SHA256  candle/build/cake-x64.tar.gz" | sha256sum -c -; \
+    sed '/^curl -fOL/d' build-instructions.sh > build-local.sh; \
+    bash build-local.sh; \
+    rm candle/build/cake-x64.tar.gz candle/build/cake.S
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+COPY --from=builder /src /opt/candle
+RUN ln -s /opt/candle/candle.sh /usr/local/bin/candle
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+RUN test -x /opt/candle/candle/build/cake && test -x /usr/local/bin/candle
+LABEL org.opencontainers.image.title="prover-images/candle" \
+      org.opencontainers.image.description="Candle HOL kernel and REPL on CakeML x64 build 3755, including HOL Light sources" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.version="1ce3c4022c41517228c66d61cee6a4ee4918d174" \
+      io.hyperpolymath.checker="candle"
+CMD ["candle"]

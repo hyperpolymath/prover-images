@@ -9,7 +9,7 @@
 # PLUS every counted witness has a current receipt from a headless,
 # isolated, digest-pinned checker run on the exact source commit.
 #
-# This script is the verified checker for that class-one condition on the
+# This script checks the structural part of that class-one condition on the
 # image side: it fail-closed verifies a receipt names all three witnesses,
 # each with a digest-pinned image (NAME[:TAG]@sha256:<64 hex>, never a
 # floating tag), the same source commit, and RECONCILED legs. It does not
@@ -27,7 +27,11 @@
 set -euo pipefail
 [ $# -eq 1 ] || { echo "usage: $0 RECEIPT" >&2; exit 2; }
 receipt="$1"; [ -f "$receipt" ] || { echo "FAIL no receipt $receipt" >&2; exit 1; }
-get() { grep -E "^$1=" "$receipt" | tail -n1 | cut -d= -f2- || true; }
+# Match keys literally. Missing or duplicated evidence is ambiguous.
+get() {
+  awk -F= -v key="$1" '$1 == key {n++; value=substr($0, length(key)+2)}
+    END {if (n == 1) print value}' < "$receipt"
+}
 fail=0
 commit="$(get commit)"
 printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || { echo "FAIL commit not a 40-hex SHA: '$commit'"; fail=1; }

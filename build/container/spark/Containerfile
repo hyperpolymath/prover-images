@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MPL-2.0
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+ARG SPARK_VERSION=16.2.0-1
+ARG SPARK_SHA256=dd9f64eb8c42cbac6344564e9197c2d4b4a7180db5aecbe7313c8a68f2099597
+RUN set -eu; \
+    apt-get update; apt-get install -y --no-install-recommends ca-certificates curl gnat gprbuild; \
+    curl -fsSL --retry 3 "https://github.com/alire-project/GNAT-FSF-builds/releases/download/gnatprove-${SPARK_VERSION}/gnatprove-x86_64-linux-${SPARK_VERSION}.tar.gz" -o /tmp/spark.tar.gz; \
+    echo "$SPARK_SHA256  /tmp/spark.tar.gz" | sha256sum -c -; \
+    mkdir /opt/spark; tar -xzf /tmp/spark.tar.gz --strip-components=1 -C /opt/spark; \
+    rm -f /tmp/spark.tar.gz; rm -rf /var/lib/apt/lists/*
+ENV PATH="/opt/spark/bin:${PATH}"
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+RUN gnatprove --version | grep -F 'FSF 16.2.0' && gnat --version && gprbuild --version
+LABEL org.opencontainers.image.title="prover-images/spark" \
+      org.opencontainers.image.description="SPARK verification with GNATprove 16.2.0-1, GNAT, GPRbuild and bundled solvers" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.version="16.2.0-1" \
+      io.hyperpolymath.checker="spark"
+CMD ["gnatprove","--version"]

@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 = Registry list: prover images for the wider world
 
-This is the public registry list for the prover images: what exists, where
-to pull it, and what is not published yet. Checked 2026-12-16 by anonymous
-(no-login) GHCR tag listing; "public" below means an anonymous pull token
-was issued and tags were listed. Always pin by digest, never by tag: a tag
-can move, a digest cannot.
+On 2026-12-18 the three digests below returned HTTP 200 from GHCR
+without user credentials. This verifies manifest access. Check the build,
+controls and attestation separately before relying on a digest. The public
+Creusot and Verus digests predate the restored standalone builds.
+
+On the same date, `gh attestation verify` against
+`hyperpolymath/prover-images` returned HTTP 404 for all three digests.
+Their GitHub build provenance remains unverified. Verify the exact digest
+from a successful publication before using it in a proof receipt.
 
 == Published and public
 
@@ -40,41 +44,21 @@ To get a digest yourself: pull by tag once, then read the `Digest:` line,
 or copy the digest printed in the successful publish run summary. Record
 the digest in your workflow or receipt; that is the immutable reference.
 
-== Defined in this repository, not yet published as packages
+== Candidates without confirmed public access
 
-These images are defined by Containerfiles and built in CI, but no public
-package existed under these names at check time (anonymous GHCR listing
-refused, and they do not appear in the account package list). Do not cite
-these pull names until a publish run prints a digest for them.
+Anonymous access was unavailable for the candidate names below on 2026-12-18.
+A private package and an absent package can give the same result.
+Use link:../README.adoc[the package guide] to choose a recipe.
 
-[cols="2,3,2",options="header"]
-|===
-| Image | Intended pull name | Contents
+* Theory and independent checks include `agda`, `rocq`, `candle` and `metamath`.
+* Engineering tools include `idris2`, `spark`, `ats2`, the combined `rust-provers`
+  and the separate `aeneas` translation bundle.
+* `pwg1-receipt` validates witness metadata.
 
-| `agda`
-| `ghcr.io/hyperpolymath/prover-images/agda` — *not published yet*
-| Agda (cubical mode included), dated Debian snapshot.
+== Projects without an image recipe
 
-| `rocq`
-| `ghcr.io/hyperpolymath/prover-images/rocq` — *not published yet*
-| Rocq, standard library only.
-
-| `rust-provers`
-| `ghcr.io/hyperpolymath/prover-images/rust-provers` — *not published yet*
-| Creusot/Pearlite, Verus, Kani 0.68.0, Prusti (2023 pin), Why3 and SMT
-  solvers (Alt-Ergo, CVC4, CVC5, Z3), Viper. Note `creusot` and `verus`
-  above are separate single-tool packages; this is the combined image.
-
-| `aeneas`
-| `ghcr.io/hyperpolymath/prover-images/aeneas` — *not published yet*
-| Aeneas + Charon (Rust-to-Lean translation), pinned by commit.
-|===
-
-== Not present at all
-
-Idris 2 has no image yet. Atoma, Chancel/Canonry and Bactrian are estate
-verification projects referenced in the README; none is in these images.
-Metamath is not present.
+Atoma, Chancel/Canonry, Bactrian, Quintessence and Apodeixis.jl have no
+image here. See the README for their current scope.
 
 Supported architecture is x86_64 Linux (`linux/amd64`); no arm64 claim.
 See link:PROVER-IMAGES.adoc[`docs/PROVER-IMAGES.adoc`] for pins, controls

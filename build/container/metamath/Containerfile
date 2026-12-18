@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MPL-2.0
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gcc libc6-dev
+WORKDIR /src
+ARG MM_COMMIT=580b4bd5ae6f2a0d746398b0033cddccba1b418b
+ARG MM_SHA256=540b6bc2c9768ff1b4353cd175c9ee9f182889c9d56a4191aeba642ad46da0e4
+RUN set -eu; \
+    curl -fsSL --retry 3 "https://codeload.github.com/metamath/metamath-exe/tar.gz/${MM_COMMIT}" -o /tmp/mm.tar.gz; \
+    echo "$MM_SHA256  /tmp/mm.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/mm.tar.gz --strip-components=1; \
+    gcc -O2 -o metamath src/*.c -lm
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+COPY --from=builder /src/metamath /usr/local/bin/
+COPY --from=builder /src/LICENSE.TXT /usr/share/doc/metamath/
+COPY --chmod=0755 build/container/metamath/check-mm /usr/local/bin/
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+RUN metamath exit | grep -F 'Metamath - Version'
+LABEL org.opencontainers.image.title="prover-images/metamath" \
+      org.opencontainers.image.description="Metamath CLI and batch proof checker, bring your own .mm database" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.version="580b4bd5ae6f2a0d746398b0033cddccba1b418b" \
+      io.hyperpolymath.checker="metamath"
+CMD ["metamath"]

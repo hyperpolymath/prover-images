@@ -1,29 +1,32 @@
 = Prover images
-:revdate: 2026-11-18
+:revdate: 2026-12-18
 
-Digest-pinned container images for the estate's proof checkers (theory: Agda,
-Rocq, Lean; and the Rust lane: Creusot, Verus, Kani, Prusti, Aeneas), so a
-proof receipt can name the image its checker ran in
-(`NAME[:TAG]@sha256:<64 hex>`, PROOF-POLICY §8.2 / PWG-1). Moved in from the
-untested handoff draft `docs/handoff/prover-images/` in
-`hyperpolymath/resource-algebra` (commit `c31bf1a9ae9d`; PN-7 in that repo's
-`docs/status/PROOF-NEEDS.adoc`). That draft is deleted there only after this
-repository is published; nothing here has been pushed.
+See link:REGISTRY.adoc[the registry] for manifest availability. A recipe,
+a tested candidate, a published digest and verified provenance are separate
+pieces of evidence. Historical test notes below apply to their dated builds.
 
 == What is here
 
 [cols="2,3,3",options="header"]
 |===
 | Image | Source | Checker pin
+| `candle` | `build/container/candle/Containerfile` | CakeML/candle `1ce3c4022c41517228c66d61cee6a4ee4918d174`, CakeML x64 artefact 3755. Both archives SHA-256 checked. Tests export reflexivity via `Kernel.print_thm` and catch the specific `TRANS` failure for unequal middle terms. No binary correspondence proof is claimed.
+| `metamath` | `build/container/metamath/Containerfile` | metamath-exe `580b4bd5ae6f2a0d746398b0033cddccba1b418b`. CLI diagnostics take precedence over a final success line. Controls use one axiom and a matching or mismatching conclusion.
+| `pwg1-receipt` | `build/container/pwg1-receipt/Containerfile` | Repository copy of the receipt checker. Tests use a pinned fixture and a floating-tag rejection. No signature, freshness, isolation or execution evidence is inferred.
+| `spark` | `build/container/spark/Containerfile` | GNATprove FSF 16.2.0-1 on Debian GNAT and GPRbuild. Require a proved assertion and reject a false one with checks-as-errors.
+| `ats2` | `build/container/ats2/Containerfile` | ATS2-Postiats 0.4.2 from the exact archive in PROOF-POLICY §1.3. Checks a static interface and a linear value consumed once, then rejects an unconsumed value. An entry in the standards checker registry remains a separate decision.
+| `idris2` | `build/container/idris2/Containerfile` | Idris 2 0.8.0 bootstrapped with Chez Scheme. Reflexivity controls cover type checking only. ABI correspondence, ownership, marshalling, calling conventions and Zig implementation refinement remain consumer obligations.
+| `creusot` | `build/container/creusot/Containerfile` | Creusot 0.16.0 with Pearlite. Restored from #16.
+| `verus` | `build/container/verus/Containerfile` | Verus 0.2026.12.13.c2ee748 with bundled Z3. Uses the same checksum and Rust toolchain as the combined image.
 | `agda` | `build/container/agda/Containerfile` | Debian `agda-bin 2.6.4.3-1+b2` from `snapshot.debian.org` timestamp `20261105T000000Z`
 | `lean` | `build/container/lean/Containerfile` | upstream Lean 4.35.0 archive, SHA256 `7289597a44543246c9227b8cae501767e095ce17f6d448b95fc4a8dc97268f6d`, core only (no Mathlib)
 | `rust-provers` | `build/container/rust-provers/Containerfile` | Creusot 0.16.0 (tag `v0.16.0`, commit `bd2a1c60706e73bbf0ab720f2399467d5d22ec8c`, Pearlite) and Verus 0.2026.12.13.c2ee748 (release zip, SHA256 `89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865`); Rust `nightly-2026-10-26` and `1.100.1`; rustup-init 1.29.3 SHA256-checked
-| `rust-provers` (Kani/Prusti) | same | Kani 0.68.0 release bundle SHA256 `32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3`, installer `--locked`; Prusti `v-2023-08-22-1715` (latest upstream release) SHA256 `edb5d6d411b9cc27df610e4be3dba8fe606c3fc31320dfc498b515e3c18a508b`, bundles Viper/Z3, Java 11+, Rust `nightly-2023-08-15` |
-| `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0, Lean 4.35.0 checker for the negative control; separate image, *unbuilt until CI runs it* |
-| `rocq` | `build/container/rocq/Containerfile` | Rocq 9.3.0 via opam (`rocq-prover`, `rocq-core=9.3.0`, OCaml 4.14.2), standard library only; *unbuilt until CI runs the committed file* (plan: link:proposals/rocq-image-plan.adoc[the Rocq plan])
+| `rust-provers` (Kani/Prusti) | same | Kani 0.68.0 release bundle SHA256 `32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3`, installer `--locked`; Prusti `v-2023-08-22-1715` (latest upstream release) SHA256 `edb5d6d411b9cc27df610e4be3dba8fe606c3fc31320dfc498b515e3c18a508b`, bundles Viper/Z3, Java 11+, Rust `nightly-2023-08-15`
+| `aeneas` | `build/container/aeneas/Containerfile` | Aeneas commit `b89ab1eb38812ae8d668fae9974bbb92ca3eb37f` + Charon commit `f981ec142c425fd41aa6b1087112af0cb55c9409` (its `charon-pin`), OCaml 5.3.0, Lean 4.35.0 checker for the negative control
+| `rocq` | `build/container/rocq/Containerfile` | Rocq 9.3.0 via opam (`rocq-prover`, `rocq-core=9.3.0`, OCaml 4.14.2), standard library only (plan: link:proposals/rocq-image-plan.adoc[the Rocq plan])
 |===
 
-All four Containerfiles use base `debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2`
+All Containerfiles use base `debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2`
 and end as the non-root user `prover` (uid 1001). Tests live in `tests/images/`
 and run with `scripts/test-prover-images.sh` (Podman; `ENGINE` overrides).
 
@@ -48,15 +51,10 @@ and run with `scripts/test-prover-images.sh` (Podman; `ENGINE` overrides).
   (not carried over, see below), running as a GitHub job `container:`
   (whether `options: --user root` is needed for `actions/checkout`), `hadolint`.
 
-== Not done / next
+== Downstream work
 
-. Rocq image: Containerfile, fixtures and test arm added 2026-12-13; first CI build, positive/negative controls, publication and digest still to be confirmed. Do not cite a Rocq digest until that run succeeds.
-. CI: the draft `build.yml` (build, smoke test, push to
-  `ghcr.io/hyperpolymath/prover-images/<name>`, print digest, attest) and
-  `dependabot.yml` are in the resource-algebra draft and are *not* wired here:
-  adding workflows is outward-facing and the hub pushes after
-  hyperpolymath/standards suite#148 merges. Unwired is not done.
-. Reproducibility: the Lean image's apt layer follows live trixie; neither build
+. Check the digest and attestation for each image after publication.
+. Reproducibility: the Lean image's apt layer follows live trixie; no build
   is bit-for-bit reproducible. The Guix alternative was not chosen.
 . The base digest here (`a72b4433…`) differs from the one resource-algebra's
   `proofs.yml` runs Agda in (`a29215f6…`); both are real trixie-slim digests as
@@ -67,11 +65,11 @@ and run with `scripts/test-prover-images.sh` (Podman; `ENGINE` overrides).
 
 Widened with the owner decision of 2026-12-07: this repository holds the
 estate's proof checkers (theory and the Rust lane), not only the theory
-checkers. The image exists for `hyperpolymath/bofj-kitt`, whose
-`scripts/rust-proof-check.sh` requires `cargo creusot version` to start with
-`cargo-creusot 0.16.0` and `verus --version` to contain
-`Version: 0.2026.12.13.c2ee748`; its `rust-proofs.yml` is meant to run in this
-image instead of installing both checkers on the runner.
+checkers. The combined image targets `hyperpolymath/bofj-kitt`. It includes
+Creusot 0.16.0, Verus 0.2026.12.13.c2ee748, Kani and Prusti.
+On 2026-12-18 the downstream `scripts/rust-proof-check.sh` still required
+Creusot 0.15.0 and Verus 0.2026.11.29.f823b28. Test the new versions there
+and update those checks in a reviewed change before adoption.
 
 Layout: Rust toolchains in `/opt/rust` (`RUSTUP_HOME`, `CARGO_HOME`), Creusot
 data in `/opt/creusot` (`CREUSOT_DATA_HOME`, `XDG_CONFIG_HOME`), Verus in
@@ -148,7 +146,7 @@ crates.io downloads there); the rest is root-owned and world-readable.
 === CI, publication and consumer contract
 
 `.github/workflows/prover-images.yml` builds every committed prover
-Containerfile (`rust-provers`, `agda`, `lean`, `rocq`, `aeneas`) with Buildx
+Containerfile in the matrix with Buildx
 on `ubuntu-24.04` for `linux/amd64`, then runs each image's positive and
 negative controls. Only a push to this repository's `main` can publish; pull
 requests build and test without registry credentials. The workflow uses the
@@ -156,7 +154,7 @@ per-run `GITHUB_TOKEN` with `packages: write` only in the build jobs, and
 attaches GitHub build-provenance attestation to each successful published
 digest. Each workflow summary reports that image's immutable reference. The
 consumer-style `container:` job runs on trusted main pushes against the exact
-`rust-provers` digest and verifies checkout, uid 1001, GitHub Actions'
+`rust-provers` digest and verifies uid 1001, GitHub Actions'
 `/github/home`, the four documented environment paths, and checker versions;
 the other images are not yet consumer-container verified.
 
@@ -275,12 +273,9 @@ negative). It does not assign the grade: the canon receipt reader
 
 Metamath is a different thing: a foundation-diverse witness
 (PROOF-POLICY §8.3, `+foundation-diverse` tag; Tier 2 in the estate
-prover tiers), not the PWG-1 meta-checker. No Metamath image exists in
-this repository yet; adding one (pinned `metamath/metamath-exe` commit,
-positive/negative `.mm` controls, same non-root pattern) is a separate
-follow-up and must not be conflated with PWG-1 receipt verification.
+prover tiers), not the PWG-1 meta-checker. The separate `metamath` recipe checks `.mm` files.
 
-== `rust-provers` pin bump (2026-12-16, proposed)
+== `rust-provers` pin history (2026-12-16)
 
 Creusot 0.15.0 to 0.16.0 (commit `bd2a1c60706e73bbf0ab720f2399467d5d22ec8c`, Rust `nightly-2026-10-26`) and Verus
 0.2026.11.29.f823b28 to 0.2026.12.13.c2ee748 (release zip SHA256 `89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865`, computed by downloading the
@@ -289,9 +284,8 @@ of per-tool images whose CI controls passed (run 49682245424 on the closed PR #1
 Those trial images were published as `ghcr.io/hyperpolymath/prover-images/creusot`
 (`@sha256:4d3b7b1bd0c30975165899f54e8eb3be42e51940330dc52fa93e4945a1f1da61`) and `/verus`
 (`@sha256:0c4e927db18ce967d3cd4373cf55c34e6b01a889d9e1e5d8f0611535dc699a5b`); they are
-public, unmaintained extras, not part of this repository's build.
+public historical digests. The restored recipes now run in the matrix.
 
-*Breaking for consumers:* the paragraph above records that bofj-kitt's
-`scripts/rust-proof-check.sh` requires the exact old versions. Merging this
-changes the published `rust-provers` image, so bofj-kitt must move in lockstep.
+*Breaking for consumers:* at the time of the bump, bofj-kitt's
+`scripts/rust-proof-check.sh` required the exact old versions. Reconcile both version checks before changing its pin.
 This bump has been built and control-tested only by the CI run named in its PR.
