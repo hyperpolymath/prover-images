@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MPL-2.0
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl build-essential chezscheme libgmp-dev
+WORKDIR /src
+ARG IDRIS_VERSION=0.8.0
+ARG IDRIS_SHA256=7b85226098c5dee96a0a77c892932d2e9fab8e5a5c2d08a0525520e1f4405551
+RUN set -eu; \
+    curl -fsSL --retry 3 "https://codeload.github.com/idris-lang/Idris2/tar.gz/refs/tags/v${IDRIS_VERSION}" -o /tmp/idris.tar.gz; \
+    echo "$IDRIS_SHA256  /tmp/idris.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/idris.tar.gz --strip-components=1; \
+    make bootstrap SCHEME=chezscheme PREFIX=/opt/idris2; \
+    make install SCHEME=chezscheme PREFIX=/opt/idris2
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+RUN apt-get update && apt-get install -y --no-install-recommends chezscheme libgmp10 && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /opt/idris2 /opt/idris2
+ENV PATH="/opt/idris2/bin:${PATH}"
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+RUN idris2 --version | grep -F '0.8.0'
+LABEL org.opencontainers.image.title="prover-images/idris2" \
+      org.opencontainers.image.description="Idris 2 type checker and standard libraries bootstrapped with Chez Scheme" \
+      org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
+      org.opencontainers.image.version="0.8.0" \
+      io.hyperpolymath.checker="idris2"
+CMD ["idris2","--version"]

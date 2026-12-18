@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MPL-2.0
+# The interactive CLI can report errors and still exit zero.
+set -euo pipefail
+[[ $# == 1 && -f $1 ]] || { echo 'usage: check-mm FILE.mm' >&2; exit 2; }
+cd -- "$(dirname -- "$1")"
+file=$(basename -- "$1")
+[[ $file =~ ^[a-zA-Z0-9_.-]+$ ]] || exit 2
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+metamath "read $file" 'verify proof *' exit </dev/null >"$log" 2>&1 || { cat "$log"; exit 2; }
+cat "$log"
+if grep -Eiq '^[?]|incomplete proof|proof is incomplete|proofs? (were |was )?not verified' "$log"; then
+    exit 1
+fi
+grep -Eq '[1-9][0-9]* (is|are) (a )?[$]p' "$log" &&
+    grep -q '^All proofs in the database were verified' "$log" || exit 1

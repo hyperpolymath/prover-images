@@ -26,7 +26,7 @@ ARG NERDCTL_SHA256=d1a82bae6efc4f69bc00e891d958ff7b477b51d4b3c07ea257c00f35acfa1
 
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 \
     OPAMROOT=/opt/opam \
-    PATH="/opt/rocq/bin:${PATH}"
+    PATH="/opt/rocq/_opam/bin:${PATH}"
 
 RUN set -eu; \
     apt-get update; \

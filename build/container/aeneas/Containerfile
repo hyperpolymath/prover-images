@@ -32,9 +32,13 @@ RUN set -eu; \
     opam init -y --bare --disable-sandboxing; \
     opam switch create "${OCAML_VERSION}"; \
     eval "$(opam env)"; \
-    opam install src --deps-only --with-test -y; \
-    make setup-charon; \
+    opam install ./src/aeneas.opam ./tests/test_runner/aeneas_test_runner.opam --deps-only -y; \
+    git clone --quiet https://github.com/AeneasVerif/charon charon; \
+    git -C charon checkout --quiet "${CHARON_COMMIT}"; \
     test "$(git -C charon rev-parse HEAD)" = "${CHARON_COMMIT}"; \
+    make -C charon build-charon-rust; \
+    make -C charon charon-ml/src/CharonVersion.ml; \
+    rustup default "$(sed -n 's/^channel = "\(.*\)"/\1/p' charon/charon/rust-toolchain)"; \
     make; \
     test -x bin/aeneas; test -x charon/bin/charon; \
     opam clean --all-switches --download-cache --logs --repo-cache; \
@@ -54,7 +58,7 @@ RUN useradd --create-home --uid 1001 --user-group prover
 RUN chown prover:prover /opt/rust/cargo
 USER prover
 WORKDIR /home/prover
-RUN aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null; lean --version | grep -F "version ${LEAN_VERSION},"
+RUN set -e; aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null; lean --version | grep -F "version ${LEAN_VERSION},"
 LABEL org.opencontainers.image.title="prover-images/aeneas" \
       org.opencontainers.image.description="Aeneas ${AENEAS_COMMIT} + Charon ${CHARON_COMMIT} for Rust-to-Lean functional translation" \
       org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
