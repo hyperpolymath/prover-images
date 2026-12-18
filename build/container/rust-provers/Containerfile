@@ -213,7 +213,7 @@ RUN cargo --version \
  && test -x /opt/prusti/prusti-rustc && java -version
 
 LABEL org.opencontainers.image.title="prover-images/rust-provers" \
-      org.opencontainers.image.description="Creusot ${CREUSOT_VERSION} (Pearlite) and Verus ${VERUS_VERSION} for digest-pinned Rust proof receipts" \
+      org.opencontainers.image.description="Rust bundle with Creusot ${CREUSOT_VERSION} (Pearlite), Verus ${VERUS_VERSION}, Kani ${KANI_VERSION}, Prusti ${PRUSTI_VERSION}, Why3, Viper and container clients" \
       org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
       org.opencontainers.image.licenses="MPL-2.0" \
       org.opencontainers.image.version="creusot-${CREUSOT_VERSION}_verus-${VERUS_VERSION}" \

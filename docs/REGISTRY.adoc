@@ -6,6 +6,11 @@ without user credentials. This verifies manifest access. Check the build,
 controls and attestation separately before relying on a digest. The public
 Creusot and Verus digests predate the restored standalone builds.
 
+On the same date, `gh attestation verify` against
+`hyperpolymath/prover-images` returned HTTP 404 for all three digests.
+Their GitHub build provenance remains unverified. Verify the exact digest
+from a successful publication before using it in a proof receipt.
+
 == Published and public
 
 [cols="2,3,2",options="header"]
@@ -41,12 +46,12 @@ the digest in your workflow or receipt; that is the immutable reference.
 
 == Candidates without confirmed public access
 
-Anonymous access was unavailable for the nine names below on 2026-12-18.
+Anonymous access was unavailable for the candidate names below on 2026-12-18.
 A private package and an absent package can give the same result.
 Use link:../README.adoc[the package guide] to choose a recipe.
 
 * Theory and independent checks include `agda`, `rocq`, `candle` and `metamath`.
-* Engineering tools include `idris2`, `spark`, the combined `rust-provers`
+* Engineering tools include `idris2`, `spark`, `ats2`, the combined `rust-provers`
   and the separate `aeneas` translation bundle.
 * `pwg1-receipt` validates witness metadata.
 

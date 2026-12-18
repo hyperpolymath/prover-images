@@ -36,13 +36,14 @@ RUN set -eu; \
     git clone --quiet https://github.com/AeneasVerif/charon charon; \
     git -C charon checkout --quiet "${CHARON_COMMIT}"; \
     test "$(git -C charon rev-parse HEAD)" = "${CHARON_COMMIT}"; \
+    (cd charon/charon && rustup component add rustfmt); \
     make -C charon build-charon-rust; \
     make -C charon charon-ml/src/CharonVersion.ml; \
     rustup default "$(sed -n 's/^channel = "\(.*\)"/\1/p' charon/charon/rust-toolchain)"; \
     make; \
     test -x bin/aeneas; test -x charon/bin/charon; \
     opam clean --all-switches --download-cache --logs --repo-cache; \
-    rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git; \
+    rm -rf /opt/rust/cargo/registry /opt/rust/cargo/git charon/charon/target src/_build tests/test_runner/_build; \
     chmod -R a+rX /opt/aeneas /opt/opam
 # Lean is included so the negative control can prove the checker rejects a
 # false theorem; Aeneas translation alone is not a proof check. Same pinned
@@ -60,7 +61,7 @@ USER prover
 WORKDIR /home/prover
 RUN set -e; aeneas -help >/dev/null 2>&1 || aeneas --help >/dev/null 2>&1; charon --help >/dev/null; lean --version | grep -F "version ${LEAN_VERSION},"
 LABEL org.opencontainers.image.title="prover-images/aeneas" \
-      org.opencontainers.image.description="Aeneas ${AENEAS_COMMIT} + Charon ${CHARON_COMMIT} for Rust-to-Lean functional translation" \
+      org.opencontainers.image.description="Rust translation bundle with Charon, Aeneas and Lean ${LEAN_VERSION} core" \
       org.opencontainers.image.source="https://github.com/hyperpolymath/prover-images" \
       org.opencontainers.image.licenses="MPL-2.0" \
       io.hyperpolymath.checker="aeneas,charon,lean" \

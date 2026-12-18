@@ -31,7 +31,7 @@ TAG="${TAG:-candidate}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 command -v "$ENGINE" >/dev/null 2>&1 || { echo "error: no container engine '$ENGINE'" >&2; exit 2; }
 
-images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rocq candle metamath pwg1-receipt idris2 spark rust-provers aeneas creusot verus)
+images=("$@"); [ "${#images[@]}" -gt 0 ] || images=(agda lean rocq candle metamath pwg1-receipt idris2 spark ats2 rust-provers aeneas creusot verus)
 fail=0
 
 # Podman calls this `image exists`; Docker and nerdctl expose `image inspect`.
@@ -70,10 +70,14 @@ controls_for() {
             echo "negative|.|none|check-mm Negative.mm|does not match the statement being proved" ;;
         pwg1-receipt)
             echo "positive|.|none|check-pwg1-receipt positive.receipt|"
-            echo "negative|.|none|check-pwg1-receipt negative-floating-tag.receipt|FAIL rocq image not digest-pinned" ;;
+            echo "floating tag negative|.|none|check-pwg1-receipt negative-floating-tag.receipt|FAIL rocq image not digest-pinned"
+            echo "duplicate negative|.|none|cat positive.receipt positive.receipt > duplicate && check-pwg1-receipt duplicate|FAIL commit not a 40-hex SHA" ;;
         idris2)
             echo "positive|.|none|idris2 --check Positive.idr|"
             echo "negative|.|none|idris2 --check Negative.idr|Mismatch between|Can't solve constraint|[Cc]an't unify" ;;
+        ats2)
+            echo "positive|.|none|patsopt --typecheck -s Interface.sats && patsopt --typecheck -d Positive.dats|"
+            echo "negative|.|none|patsopt --typecheck -d Negative.dats|linear dynamic variable .* needs to be consumed" ;;
         spark)
             local prove="gnatprove -P check.gpr --mode=prove --report=all --checks-as-errors=on --prover=z3 -j1"
             echo "positive|positive|none|$prove > proof.log 2>&1 && grep -F 'assertion proved' proof.log|"
@@ -139,6 +143,10 @@ for name in "${images[@]}"; do
         echo "FAIL  $name: image $img not built"; fail=1; continue
     fi
     echo "== $name ($img) =="
+    title=$("$ENGINE" image inspect --format '{{index .Config.Labels "org.opencontainers.image.title"}}' "$img")
+    if [ "$title" != "prover-images/$name" ]; then
+        echo "FAIL  $name: unexpected OCI title '$title'"; fail=1; continue
+    fi
     if [ "$("$ENGINE" run --rm --network=none "$img" id -u)" != 1001 ]; then
         echo "FAIL  $name: expected default UID 1001"; fail=1; continue
     fi
@@ -162,7 +170,7 @@ for name in "${images[@]}"; do
         case "${RUN_ARGS:-}" in *--network*) netargs=(); echo "NOTE  RUN_ARGS sets --network: controls are NOT offline" ;; esac
         # Map rootless Podman output back to the invoking user for cleanup.
         if [ "${ENGINE##*/}" = podman ] && [ "$(id -u)" != 0 ]; then
-            netargs+=(--userns=keep-id:uid=1001,gid=1001)
+            netargs+=("--userns=keep-id:uid=1001,gid=1001")
         fi
         # shellcheck disable=SC2086
         run() { "$ENGINE" run --rm ${netargs[@]+"${netargs[@]}"} ${RUN_ARGS:-} -v "$work:/w" -w /w "$img" bash -c "$1"; }

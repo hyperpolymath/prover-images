@@ -83,6 +83,10 @@ link:docs/PROVER-IMAGES.adoc[version pins, tests and limitations].
 | `spark` | Ada verification bundle
 | GNATprove 16.2.0-1, GNAT, GPRbuild, Why3 and bundled solvers for SPARK.
 | Candidate
+
+| `ats2` | Linear type checker
+| ATS2-Postiats 0.4.2 `patsopt` for static interfaces and implementations.
+| Candidate
 |===
 
 Pearlite is Creusot's contract language. Kani and Prusti are available in
@@ -146,8 +150,10 @@ the consuming workflow. A floating tag would silently change the checker
 under a receipt, which is exactly what this repository exists to prevent.
 
 Publication happens only from a push to `main` in this repository: pull
-requests build and run the controls without registry credentials. Published
-digests carry GitHub build-provenance attestation. Supported architecture is
+requests build and run the controls without logging in to GHCR. The workflow
+requests a GitHub attestation after checking the published digest. The three
+historical public digests have no verified attestation in this inventory.
+Supported architecture is
 x86_64 Linux (`linux/amd64`); there is no arm64 claim.
 
 == Controls

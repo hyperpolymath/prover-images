@@ -29,10 +29,6 @@ predecessors did.
 | yes
 | AI editor rules. Cline reads them from the project ROOT, so the copies formerly under .machine_readable/ai/ were inert (.cursorrules and .windsurfrules were retired 2026-10-26)
 
-| `.coderabbit.yaml`
-| optional
-| CodeRabbit reads its config from the root only; pins Docstring Coverage to mode: warning (estate decision, not a vendor default). Optional: only the template and the repos whose rulesets require the CodeRabbit context carry it
-
 | `.devcontainer/`
 | optional
 | VS Code dev container spec; present only where the container capability is declared
@@ -80,6 +76,10 @@ predecessors did.
 | `.mailmap`
 | yes
 | git reads .mailmap from the worktree root only
+
+| `.proven.toml`
+| yes
+| Proven reads the required test manifest from the repository root
 
 | `.uuid-v8-exempt`
 | optional
