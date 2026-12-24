@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= The lattice: consultable, auditable, explorable
+
+An AI hitting this repo should not RAG-scrape prose first. Start at
+`lattice/index.json` (13 images, digest, pin, stance, recipe, controls),
+then `lattice/lattice.json`: typed nodes (repository, registry, image,
+absent-project) and provenance-bearing edges (defines-recipe,
+published-in, not-yet-published-in, does-not-contain). Schema:
+`lattice/lattice.schema.json`. Validate: `python3 scripts/validate-lattice.py`.
+`llms.txt` is the one-screen door. Receipt rule: cite the digest; the
+fibre (exact image identity) is carried by the receipt, not recovered
+from the kind name. Absent projects are nodes too, so absence is
+auditable, not silent.

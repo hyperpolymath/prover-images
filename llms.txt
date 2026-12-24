@@ -1,0 +1,9 @@
+# Prover Images (stuff-of-awe/prover-images)
+> OCI container images for proof checkers. Pin by digest, never tag. linux/amd64, uid 1001.
+> Machine door: lattice/index.json and lattice/lattice.json (nodes/edges/provenance).
+> Current registry: ghcr.io/hyperpolymath/prover-images/* (13/13 anonymous pull verified 24/12/2026, detached after transfer; stuff-of-awe namespace 0/13 pending publish-gate fix).
+> Agda image: cubical mode in binary, cubical library NOT installed. Lean: no Mathlib. Rocq: stdlib only.
+## Images
+candle, metamath, pwg1-receipt, spark, idris2, ats2, lean, agda, rocq, rust-provers, aeneas, creusot, verus
+## Docs
+README.adoc, docs/REGISTRY.adoc, docs/PROVER-IMAGES.adoc, docs/CONTAINERISATION-NOTES.adoc (PR #26), docs/LATTICE.adoc
