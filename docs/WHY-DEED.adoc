@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Why the lattice lives in a .deed (and why you need not care)
+
+== The short case
+The lattice's canonical source is `lattice/lattice.deed`: SCM
+s-expressions, the same shape as this repo's chora deed. Everything
+else an AI or human consumes -- `lattice.json`, `lattice.jsonld`,
+`index.json`, `llms.txt` -- is generated from it by
+`scripts/generate-lattice.py`. Use whichever door suits you. The deed
+asks nothing of consumers; it earns its keep on the maintainer side.
+
+== Why a deed, specifically here
+* *One source, many projections.* A digest changes once, in one
+  clause; JSON, JSON-LD and llms.txt regenerate. Hand-maintained
+  copies drift, and drift in a digest index is a false receipt.
+* *Diffable structure.* S-expressions nest like the thing they
+  describe: node clauses, edge clauses, provenance on every edge.
+  A reviewer sees one clause change, not a reflowed JSON blob.
+* *No parser tax.* SCM is readable by eye, by a 60-line generator,
+  by Idris2 schema types (`lattice/idris2/Lattice.idr`), and by the
+  estate's deed tooling. No YAML indentation semantics, no JSON
+  comment problem (deed comments carry the caveats beside the data).
+* *Absence is data.* Absent provers are nodes with a
+  does-not-contain edge. In prose they are a paragraph someone
+  forgets to update; in the deed they are auditable.
+* *Interoperability is generated, not promised.* JSON-LD gives RAG
+  and linked-data tools their graph; index.json gives scripts their
+  table; llms.txt gives a language model its one screen. If a new
+  consumer format appears, it is one more projection, not a migration.
+
+== Honest limits
+The deed is not magic and not yet folded into
+`prover-images_chora.deed` as a lattice clause; that waits on the
+standards grammar admitting it (one-deed-per-repo). The Idris2 schema
+is written but not yet typechecked in CI. Generated files are only
+as fresh as the last generator run; the validator
+(`scripts/validate-lattice.py`) checks counts, digests and dangling
+edges, not upstream truth.
+
+== Adoption, without lock-in
+Copy the pattern, not the dependency: canonical SCM clauses,
+generated projections, validator with denominators. If you prefer
+JSON, consume the JSON and ignore the deed entirely; nothing breaks.
+That is the point: the deed passes through to formats everyone
+already speaks, and persuades by removing drift, not by gatekeeping.
