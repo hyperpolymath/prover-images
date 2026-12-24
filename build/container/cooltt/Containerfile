@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# cooltt: the CARTESIAN CUBICAL world (diagonals primitive, no
+# connections, no reversal; extension types, coe/hcom, V-types).
+# DEFINED, NOT PUBLISHED: authored 24/12/2026, never built here,
+# no publish gate wired. See docs/POLYGON-WORLDS.adoc.
+#
+# Upstream facts verified 24/12/2026: RedPRL/cooltt, Apache-2.0,
+# built with OCaml 5.0 + opam 2.0.8 (`opam pin add -y cooltt .`),
+# examples in test/. No release tags: COOLTT_COMMIT is a required
+# build arg, build FAILS CLOSED without it.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS build
+ARG COOLTT_COMMIT=
+RUN set -eu; \
+    test -n "${COOLTT_COMMIT}" || { echo "COOLTT_COMMIT required (no upstream release tags)" >&2; exit 1; }; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl git bash grep sed findutils coreutils \
+      opam build-essential; \
+    git clone https://github.com/RedPRL/cooltt /tmp/cooltt; \
+    git -C /tmp/cooltt checkout --detach "${COOLTT_COMMIT}"; \
+    cd /tmp/cooltt; \
+    opam init --bare --disable-sandboxing -y; \
+    opam switch create 5.0.0; \
+    eval "$(opam env)"; \
+    opam update; \
+    opam pin add -y cooltt .; \
+    mkdir -p /opt/cooltt/bin; \
+    cp "$(command -v cooltt)" /opt/cooltt/bin/cooltt; \
+    cp -r test /opt/cooltt/test; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+COPY --from=build /opt/cooltt /opt/cooltt
+ENV PATH="/opt/cooltt/bin:${PATH}"
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root. UNTESTED: CLI flags and test/ file
+# names. Replace with one named test/ example that must elaborate
+# plus a mutant that must fail, once first build shows the layout.
+RUN cooltt --help
+
+LABEL org.opencontainers.image.title="prover-images/cooltt" \
+      org.opencontainers.image.description="cooltt (Cartesian cubical type theory, commit pinned at build) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="Apache-2.0 AND MPL-2.0" \
+      org.opencontainers.image.version="commit-pinned" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="cooltt" \
+      io.hyperpolymath.checker.version="commit-pinned" \
+      io.hyperpolymath.status="defined-not-published"
