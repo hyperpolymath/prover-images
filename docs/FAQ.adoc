@@ -1,0 +1,555 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= .deed and K9: an adversarial FAQ
+:toc: macro
+:toclevels: 2
+
+This FAQ is a prosecution that has to survive, not marketing with
+question marks. Each answer gives the short answer first, then the
+objection at full strength, then a receipt, then the difficult point
+labelled as difficult, then what would falsify the claim. Counts carry
+denominators and dates. Where we do not know, we say so. Where the
+honest answer favours an incumbent tool, we say that too.
+
+The questions come from adversarial testing by Jonathan on
+24/12/2026, recorded near-verbatim in spirit: burden, RDF, Idris,
+Scheme, novelty, neglect, ABNF, formal semantics, whether types are
+enough, upgrading Idris, and vacuous truth as an embarrassment risk.
+New real objections belong here, steelmanned, not softened.
+
+toc::[]
+
+== The one-paragraph version
+
+A `.deed` descriptile says what a repository *is*; K9 contractiles
+(`.k9.ncl`) say what it *promises*; the deed attests to the
+contractiles. The deed's canonical form is SCM s-expressions governed
+by a public formal grammar, and everything most consumers touch --
+JSON, JSON-LD/RDF, `llms.txt`, plain text -- is generated from it.
+K9 contractiles are Nickel values checked in layers L0 to L2 in CI,
+with L3 signature verification deliberately outside CI. None of this
+asks consumers to adopt anything: if you prefer JSON or RDF, consume
+the projection and ignore the deed. The deed has to earn its keep on
+the maintainer side, by removing drift, or it deserves to lose.
+
+== Is this not overly burdenous? Why not just RDF, which is compatible with everything?
+
+*Short answer.* RDF is a projection we generate; it is not, by itself,
+the canonical source we can maintain without drift.
+
+*Steelman.* RDF, JSON-LD and PROV-O already give a graph, IRIs,
+provenance vocabulary, SPARQL, SHACL shapes, and decades of tooling,
+hiring familiarity and libraries in every language. Inventing a
+format imposes parser, validator, documentation and learning costs on
+every maintainer and every reader, forever, to solve a problem the
+semantic web already solved. Compatibility with everything beats
+elegance in a corner.
+
+*Receipt.* In this repository the lattice's canonical source is a
+deed; `lattice.json`, `lattice.jsonld`, `index.json` and `llms.txt`
+are generated from it (see `docs/WHY-DEED.adoc` in the lattice work).
+The estate grammar is public ABNF at
+`1-formats/deed/spec/abnf/deed.abnf` in `metadatastician/standards`,
+with a validator (`deed_lint.js`) and a fixture corpus counted
+24/12/2026: 13 valid and 25 invalid core fixtures, plus profile
+families (heads 14, anchor 51, contractiles 24, edict 76, and others),
+many still DRAFT.
+
+*Why the receipt counts.* The maintainer-side needs are specific:
+diffable clauses a reviewer can read one at a time; comments carrying
+caveats beside the data they qualify (JSON has no comments, RDF
+comments do not attach to triples); absence recorded as data (an
+absent prover is a node with a does-not-contain edge, auditable,
+rather than a prose paragraph someone forgets); and an attestation
+link from descriptile to contractiles that a validator can check is
+well-formed. RDF alone needs a provenance vocabulary, a type/shape
+layer, versioning hooks and a signing story stitched together and
+kept in sync by hand. That stitching is exactly where drift lives.
+
+*Difficult point, honestly.* RDF and JSON tooling, adoption and
+familiarity dwarf ours, and probably always will. If your consumers
+need SPARQL today, or your team already maintains SHACL well, the
+burden argument wins and you should not adopt .deed. We claim a
+maintainer-side conjunction (below), not superiority over RDF as a
+graph model. JSON-LD output is not a consolation prize; it is the
+intended door for most readers.
+
+*Falsifier.* Show a maintained RDF/PROV-O/SHACL stack in a comparable
+estate where clause-level review, absence-as-data and attestation
+checking cost no more than the deed pipeline, and this answer
+collapses to preference. We would withdraw the necessity claim and
+keep, at most, a taste claim.
+
+== Does the ABNF actually buy coherence and durability, or is that a slogan?
+
+*Short answer.* Yes, at the syntax level, and that level matters more
+than continuity-by-maintainer; no, it does not settle semantics,
+governance or adoption.
+
+*Steelman.* A grammar file in a repository nobody adopts is a
+dead letter with good posture. Formats live because communities,
+tooling and money keep them alive, not because a BNF variant is
+tidy. If the maintainer vanishes, the ABNF vanishes into the same
+neglected repository as everything else.
+
+*Answer.* A formalised, public ABNF (RFC 5234 notation) gives .deed a
+canonical logic anyone can pick up and implement without us. No
+person, repository or megacorporation has to continue for the grammar
+to remain coherent; no whim can lock it behind walls or collapse it,
+because the specification is inspectable, versionable and
+re-implementable from the grammar alone. A change to the language is
+a diff against a formal object, reviewable as such, not a maintainer's
+mood. That is internal consistency plus durability within the frame
+of knowledge, not trust in an owner. Continuity-by-maintainer is a
+social hope; continuity-by-grammar is a checkable artefact. Pin the
+grammar version and a parser written in ten years from the ABNF alone
+either accepts the same strings or is demonstrably wrong against the
+fixture corpus.
+
+*Receipt.* `deed.abnf` exists on standards main (checked live
+24/12/2026); conformance runs a grammar-versus-gate differential
+(the ABNF via apg-js against `deed_lint`, with seeded mutations) so
+grammar and validator are forced to agree or the disagreement is a
+failing test, not an opinion.
+
+*Difficult point, honestly.* ABNF fixes syntax, not semantics,
+governance or adoption. Two parsers can agree on every string and
+disagree on what a clause obliges anyone to do. Governance -- who may
+ratify a DRAFT profile, who flips advisory to enforce -- is social and
+currently estate-internal. Adoption outside the estate is, at
+24/12/2026, not evidenced at all. The ABNF is a floor, not a roof.
+
+*Falsifier.* If the grammar and the validator are found to disagree
+on committed deeds without the differential catching it, the coherence
+claim is false in practice however pretty the ABNF looks.
+
+== What does "semantics" mean here, as a formal term? Or is it hand-waving?
+
+*Short answer.* Semantics is a mapping from syntax to a formal object
+-- a term, a value, a graph, a set of obligations -- and where we
+cannot exhibit that mapping, we must not use the word as decoration.
+
+*Steelman.* "Semantics" is the word projects reach for when syntax is
+finished and meaning is not. Calling clauses "semantic" while the
+only checker is a linter is exactly the inflation this estate claims
+to police elsewhere.
+
+*Answer, with the distinctions kept separate.*
+
+Syntax:: the set of strings the ABNF accepts. Decidable by parsing.
+Static semantics:: well-formedness beyond parsing: clause shapes,
+required fields, closed vocabularies, cross-references resolving,
+attestation well-formed. This is what `deed_lint` and K9 layers
+L0--L1 mostly check, and K9 L2 checks by Nickel typechecking against
+`k9_contract.ncl`.
+Denotational semantics:: a meaning function, written
+`pass:[⟦deed⟧]`, from a well-formed deed to a formal object: an
+Idris 2 term inhabiting the schema type, a Nickel value, or a
+generated RDF graph. Elaboration is the honest version of this claim:
+the deed *elaborates to* a term whose type is the schema, so meaning
+is carried by a checked artefact, not by prose about the clause.
+Pragmatics:: what anyone is obliged to do about it: leash levels,
+capabilities, enforce-versus-advisory, signatures. Pragmatics is
+governance, and dressing it as semantics is a category error we try
+not to commit.
+
+So "the semantics of a deed" is a formal term only insofar as there
+is an elaboration target and a checker for it. For K9 contractiles
+that target exists today: a Nickel value typechecked against the
+contract (L2), with skipped layers reported SKIPPED, never as pass.
+For deed profiles still marked DRAFT, the semantics is partly
+prose and fixture examples, and the FAQ must say so profile by
+profile rather than claiming a uniform formal semantics that does
+not exist.
+
+*Difficult point, honestly.* The lattice Idris 2 schema
+(`lattice/idris2/Lattice.idr`) is written but was not typechecked in
+CI at 24/12/2026, so for that deed the elaboration claim is a plan
+with a receipt-shaped hole. Until a schema typechecks in CI, "formal
+semantics" for that corner is aspirational and should be read as
+such.
+
+*Falsifier.* Any clause family whose meaning cannot be stated as an
+elaboration to a checked term, value or graph, yet is described in
+estate documents as having formal semantics, falsifies our discipline
+claim. Point at it and we will downgrade the wording.
+
+== Are types enough?
+
+*Short answer.* No. Types check shape and internal invariants; they
+do not check truth, provenance, freshness, authority or effect.
+
+*Steelman, from the other side.* Dependent types can encode almost
+any property: lengths, non-emptiness, capability sets, even proofs.
+If the schema is precise enough, surely the typechecker is the whole
+audit, and the rest is ceremony.
+
+*Answer.* A typechecker verifies that a term inhabits a type. It does
+not verify that the term describes the world. A deed can typecheck
+perfectly while naming a digest that was never published, a prover
+that does not contain what the edge claims, or a capability nobody
+granted. Types are also silent about time (a true clause rots),
+authority (who attested, and were they entitled), and effect (a Hunt
+contractile that typechecks may still do damage when run; that is why
+K9 L3 signatures and leash pragmatics exist outside the type system).
+There are also internal limits: Idris 2 currently has `Type : Type`
+without cumulativity, so proof-flavoured claims need care, and
+totality and decidability bound what can be pushed into types at all
+without making checking itself the bottleneck.
+
+What types *are* enough for: making whole classes of malformed or
+incoherent description unrepresentable, so review attention goes to
+the claims that remain. That is a large, real win. It is the floor of
+the audit, not the audit. The rest is receipts: validators with
+denominators, fixture corpora, generated-projection freshness,
+scheduled censuses, negative controls, and signatures where execution
+is at stake.
+
+*Difficult point, honestly.* Estate prose has sometimes let
+"typechecked", "proven" and "enforced" blur. They are three different
+claims with three different receipts, and any document that merges
+them should be corrected on sight.
+
+*Falsifier.* Produce a property that matters here -- freshness,
+authority, real-world truth of an edge -- that a schema type alone,
+without an external receipt, can guarantee. We do not believe one
+exists, because the typechecker cannot see the world the clause is
+about.
+
+== What about vacuous truth? Is that not an embarrassment waiting to happen?
+
+*Short answer.* Yes, it is the sharpest embarrassment risk we have,
+and the defence is to make vacuity visible, counted and failing --
+never green.
+
+*Steelman.* "All contractiles in this repository conform" is vacuously
+true of a repository with no contractiles. "Every deed clause is
+valid" is true of an empty deed. An implication with a false
+antecedent proves anything; a universal over an empty set checks
+nothing; a gate over zero files passes while looking like diligence.
+A system that prides itself on receipts can still manufacture a green
+tick that examined nothing, which is worse than no tick, because it
+spends trust.
+
+*Receipt, including our own embarrassments.* Checked 24/12/2026:
+`boj-server-cartridges` had 0 `.deed` and 0 `.k9.ncl` files, with
+descriptiles and contractiles still in legacy `.a2ml`, and no deed or
+K9 conformance jobs among its 16 PR checks -- conformance there would
+have been vacuous had anyone claimed it. `feedback-o-tron` had
+0 `.deed` files and 6 `.k9.ncl` files that were placeholder
+template/example files its own install checklist says to delete.
+Standards main itself, the canonical repository, was not all-green:
+133 check-runs with failures present. These are stated here because a
+FAQ that hides them is advertising.
+
+*The discipline that follows.*
+
+. Denominators always. "Conformance passes" must read "checked N
+  files, M valid, K invalid, S skipped", with N greater than zero or
+  the verdict is grey, not green. The K9 verdict grid already has a
+  grey state for no files; grey must never render as success.
+. Skipped is not passed. A skipped L2 is reported SKIPPED, and
+  `--strict` makes a skip fail. Advisory lanes that pass with
+  warnings must say "advisory" in the same breath as "pass".
+. Negative controls. A validator that has never been seen to fail is
+  unproven. Fixture corpora pair valid with invalid (deed core
+  13 valid / 25 invalid; K9 7 valid / 22 invalid at 24/12/2026), and
+  the grammar-versus-gate differential uses seeded mutations, so the
+  gate must demonstrably bite.
+. Inhabitation witnesses. Universal claims need a non-empty witness
+  set named beside them: which repositories, which files, counted
+  when. Absence-as-data cuts both ways -- if absence is data, then
+  "nothing here" must be written down, not left as a silent pass.
+. Done is not gone. A claim fixed once rots; scheduled censuses
+  re-count, because last month's non-vacuous check is this month's
+  empty directory.
+
+*Difficult point, honestly.* Advisory-by-default conformance can pass
+with warnings, and a reader skimming check marks will read that as
+green. That is a real, present weakness of the estate's current
+posture, not a hypothetical. The enforce flip is a per-repository
+owner decision, and until it happens the honest label is "advisory",
+every time, without exception.
+
+*Falsifier.* Find a green estate check whose denominator was zero,
+skipped or placeholder-only and which was presented as conformance.
+That single instance falsifies the discipline claim, and the correct
+response is a public correction, not a quiet fix.
+
+== Idris? Never heard of it. Is it a joke language, and what happens on upgrade, and Idris 3?
+
+*Short answer.* Idris 2 is a serious, small, dependently typed
+language; consumers never need it; and the schema is written so that
+an Idris upgrade, or Idris 3 if and when it exists, is a maintainer
+event, not a consumer migration.
+
+*Steelman.* Betting a format's precision story on a pre-1.0 research
+language with a tiny ecosystem, breaking changes between 0.x
+releases, and hiring pool near zero is how formats die. When Idris 3
+arrives -- or Idris 2 stalls -- the schema becomes archaeology.
+
+*Answer.* Idris 2 is the actively developed line: self-hosted,
+dependently typed, built on quantitative type theory (quantities
+0, 1 and unrestricted, unifying erasure and linearity), with a
+totality checker. Idris 1 is unmaintained; nobody should start there.
+The current release known to us at 24/12/2026 is Idris 2 v0.8.0
+(October 2025); we know of no Idris 3 release, and this FAQ will not
+pretend to a roadmap we do not control. The schema's job is narrow:
+state, with dependent-type precision, what a well-formed deed clause
+family is, so "well-formed" is a checked term and not a hope. It is
+not a runtime dependency, not a consumer requirement, and not the
+only statement of the format -- the ABNF and the fixture corpus state
+the syntax independently, in notation any implementer can use.
+
+On upgrade: pin the Idris version beside the schema, typecheck in CI
+against the pin, and treat a version bump as a change that must
+re-earn green, with the fixture corpus as the regression net. If
+Idris 3 appears with breaking changes, the migration surface is the
+schema files, not every deed ever written, because deeds are data
+governed by the grammar. If Idris vanished entirely, the ABNF,
+validators and generated projections would still stand; we would lose
+precision of statement, not the format. That ordering -- grammar
+first, schema second -- is deliberate.
+
+*Difficult point, honestly.* The ecosystem is small, releases are
+pre-1.0, and the lattice schema was not yet typechecked in CI at
+24/12/2026, so today the Idris story is partly promissory. Also
+`Type : Type` (no cumulativity) means proof-flavoured readings of
+schema types need the care noted under "Are types enough?".
+
+*Falsifier.* If a schema cannot be ported across an Idris 2 minor
+upgrade without changing the meaning of existing deeds, the
+"maintainer event" claim is false and the coupling is worse than
+advertised.
+
+== Scheme is flexy and bendy; you claim very structured. Is that not a clash?
+
+*Short answer.* S-expressions are the syntax; the ABNF, validator and
+schema are the spine. Flexibility lives inside clauses, rigidity at
+the envelope.
+
+*Steelman.* Lisp-family syntax invites dialect drift: every project
+grows its own macros, clause shapes and idioms until "deed" means
+whatever the local author felt like, and the structure claim is
+nostalgia for a discipline nobody enforces.
+
+*Answer.* The bendiness is real and is the point at clause level:
+nested clauses mirror nested structure, comments sit beside data, and
+new clause families can be proposed as DRAFT profiles without breaking
+the envelope. The rigidity is also real and sits where it must: the
+ABNF fixes what strings are deeds at all; closed vocabularies (leash
+levels Kennel/Yard/Hunt, the core capability set) reject invention at
+validation time; fixture corpora and the grammar-versus-gate
+differential catch drift between what the grammar admits and what the
+validator accepts. A dialect that the validator rejects is not a
+dialect, it is an error message.
+
+*Difficult point, honestly.* Expressive syntax does invite drift, and
+many profiles are DRAFT, gating only their own fixtures until
+ratified. The guard is corpus plus differential, which is evidence,
+not proof of no drift. Ratification discipline is social, and social
+discipline is the part that can quietly lapse.
+
+== Why has nobody made .deed before, if it is so good? Is it just a name on something that exists?
+
+*Short answer.* The parts all exist elsewhere; the conjunction is
+estate-specific and niche. If you do not need the conjunction, use a
+simpler tool -- this FAQ says so plainly.
+
+*Steelman.* JSON Schema, Nickel, Dhall, Cue, SHACL, RDF with PROV-O:
+every ingredient is on the shelf, maintained by people with users.
+"Our combination is unique" is what every format inventor says in
+year one.
+
+*Answer, with the neighbours named.* JSON Schema validates shape but
+has no comments, no attestation, no leash. Nickel (which K9 itself
+uses) gives typed configuration with contracts, but is a programming
+language, not a descriptile/contractile split with generated RDF
+projections. Dhall and Cue are configuration languages with their
+own opinions and ecosystems. SHACL shapes RDF graphs well and says
+nothing about contractiles, capabilities or signatures. The gap
+.deed/K9 claims is the conjunction: descriptile (what it is) split
+from contractile (what it promises), deed attesting to contractiles,
+leash and capability pragmatics, absence-as-data, and generated
+projections to JSON/JSON-LD/llms.txt from one canonical source. That
+conjunction is priced: parser, validator, corpus, documentation and
+the burden answers above. Nobody made exactly this before most
+plausibly because few estates need all of it at once, not because the
+world overlooked genius. Niche, not genius, is the honest claim.
+
+*When not to use .deed.* One configuration file: use Nickel or JSON
+Schema. A knowledge graph for SPARQL consumers: use RDF directly. A
+team with working SHACL and no contractile need: stay. A format you
+cannot staff a validator for: do not invent one, including this one.
+
+== I hate the designer. How awkward is doing exactly the same thing differently?
+
+*Short answer.* Doable, with three notebooks and a sync burden; here
+is the worked alternative, not a caricature.
+
+. Canonical source in RDF/Turtle or JSON-LD, with PROV-O for
+  provenance and a local vocabulary for descriptile/contractile
+  distinction and attestation.
+. SHACL shapes (or JSON Schema over the JSON-LD) for static
+  semantics, plus a shapes corpus of valid/invalid graphs as your
+  negative controls.
+. A signing layer (for example detached Ed25519 over canonicalised
+  graphs) for the L3-equivalent, and a leash/capability vocabulary
+  enforced by your runner, since RDF will not enforce it for you.
+. Generators for the other projections (plain JSON, llms.txt) and a
+  freshness check so generated files cannot silently rot.
+. Diff discipline: canonicalisation before review, or clause-level
+  review drowns in triple reordering.
+
+That stack is respectable and uses maintained parts. Its costs are
+the stitching: vocabulary, shapes, signing and generators kept in
+sync across three notations, with absence-as-data and
+comments-beside-data as conventions you must defend yourselves. If
+those costs look smaller than adopting .deed, take the alternative
+with our blessing; the exit door below is designed for exactly you.
+
+== Is it a real thing, the same everywhere, or will it fall to pieces in a neglected repository?
+
+*Short answer.* The grammar and corpus are real and public; sameness
+across the estate is partial and counted, not assumed; neglect is
+possible, and the projections are the hedge.
+
+*Receipt.* Canonical grammar, validator and conformance lanes live in
+`metadatastician/standards`; consumers inline deed and K9 conformance
+through the governance reusable workflow, advisory by default,
+enforce by opt-in. Migration from legacy A2ML to `.deed` is under
+way family by family. Against that: at 24/12/2026 two checked
+repositories had zero deeds (above), many profiles are DRAFT, the
+lattice deed is not yet folded into the repository chora deed pending
+grammar admission, generated files are only as fresh as the last
+generator run, and standards main was not all-green. "The same
+everywhere" would be a false claim today.
+
+*Why it need not fall to pieces.* The ABNF argument above: the
+grammar is re-implementable without us, version-pinned, and checked
+against a corpus. Generated projections mean consumers are never
+hostages: JSON, JSON-LD/RDF and llms.txt walk out of the door with
+you, and a future maintainer can re-canonicalise from a projection if
+the deed tooling ever dies. Neglect would still hurt -- unratified
+profiles, stale projections, advisory lanes never flipped -- but it
+degrades to ordinary data, not to unreadable lock-in.
+
+*Difficult point, honestly.* No external adoption is evidenced, so
+continuity rests on the estate plus the grammar's
+re-implementability. That is a thinner guarantee than a standards
+body or a large community, and we will not dress it as one.
+
+== Is the K9 leash theatre? What do Kennel, Yard and Hunt actually check?
+
+*Short answer.* L0 to L2 are checked in CI with named error codes;
+L3 signature verification is deliberately not in CI, so a green check
+is never an execution licence for Hunt.
+
+*Receipt.* L0 envelope: magic line `K9!`, no NUL, LF-only, SPDX in
+the first five lines, dialect discriminator, line length. L1
+structural: pedigree present, schema version, component type, leash
+in the closed set Kennel/Yard/Hunt, capabilities only from the core
+set (`fs.read`, `fs.write`, `net.fetch`, `process.spawn`,
+`container.run`, `secret.read`, `deploy.apply`, `rollback.apply`) or
+`x-<vendor>.<path>`, default-deny coverage of security flags, Hunt
+requiring `signature_required=true`, a signature block and non-empty
+side effects, recipes only at Hunt. L2 semantic: Nickel typecheck and
+contract evaluation against `k9_contract.ncl`; skipped is SKIPPED,
+never pass, and `--strict` fails on skip. L3 cryptographic: Ed25519
+verification needs an external verifier; CI certifies L0--L2 only and
+the verdict grid states L3 not certified. Corpus at 24/12/2026:
+7 valid / 22 invalid fixtures; a shrink-only debt ledger means
+untouched legacy files are yellow advisory, touched files must
+conform, and growing the ledger needs an explicit exception.
+
+*Difficult point, honestly.* Hunt semantics enforcement -- that a
+running component actually stays inside its granted capabilities --
+is external to this checking. K9 states and typechecks the promise;
+the runner must keep it. Anyone reading a green K9 check as "safe to
+execute" has misread it, and our documents must keep saying so at the
+point of the green tick, not only here. Nickel is also a burden:
+another language for maintainers, chosen for contracts and gradual
+typing, priced openly.
+
+*Falsifier.* A Hunt contractile passing L0--L2 without signature
+requirement, side effects or capability coverage would falsify the
+layer claim outright.
+
+== Why trust estate claims generally: squabbler, CI gate, Hypatia?
+
+*Short answer.* Do not trust; check the denominator. Every claim in
+this FAQ is written to be re-counted.
+
+The estate's receipt discipline, stated once: our own past acts are
+answered from memory and receipts in hand; external state that may
+have moved is re-checked live; exact tool and mode distinctions are
+stated precisely; counts carry denominators and dates; done is not
+gone, so guards, clean sources and scheduled censuses replace
+one-off fixes. Applied: the cicd-squabbler chains lane is a hard
+gate and its fight report advisory, and the two must not be blurred;
+the canonical gate name is `CI / gate`, required only when jobs
+report honestly; Hypatia findings are advisory unless a repository
+opts into blocking, and a headline count is not a verdict. Where a
+lane is advisory, skipped or grey, the label travels with the result.
+
+== Difficult points register
+
+[cols="2,2,2",options="header"]
+|===
+| Difficult point | State at 24/12/2026 | What would settle it
+
+| No external .deed adoption; continuity not guaranteed
+| Estate-internal only
+| An outside implementer from the ABNF alone, or honest retirement
+
+| Idris 2 lattice schema not typechecked in CI
+| Written, unchecked
+| CI lane typechecking against a pinned Idris 2
+
+| Lattice deed not folded into chora deed
+| Grammar admission pending
+| Ratified clause family plus migration receipt
+
+| Generated files only as fresh as last generator run
+| Validator checks counts/digests, not upstream truth
+| Freshness check in CI with denominator
+
+| K9 L3 uncertified in CI; advisory can pass with warnings
+| By design, labelled
+| External verifier receipt; per-repo enforce flip
+
+| Standards main not all-green
+| 133 check-runs, failures present at last check
+| Green main, or named inherited failures with owners
+
+| RDF/JSON tooling and familiarity favour incumbents
+| Permanent headwind
+| Nothing; priced into every adoption decision
+
+| Vacuous green (zero denominator presented as pass)
+| Grey/skipped states exist; discipline is human
+| Census that fails on zero-denominator green
+|===
+
+== Exit door
+
+Ignore the deed and consume `lattice.json`, `lattice.jsonld`,
+`index.json` or `llms.txt`. Migrate out by re-canonicalising from a
+projection; the worked RDF alternative above is the map. Nothing in
+the deed phones home, and no consumer format requires our tooling.
+A format that cannot be left cannot be trusted, so leaving is a
+supported operation, not a betrayal.
+
+== Maintenance of this FAQ
+
+A new objection from a real reader enters verbatim in spirit,
+steelmanned, then answered or labelled difficult with the logic
+invited. This file is reviewed when the grammar, validator or corpus
+changes, and its counts are re-taken rather than carried. If a claim
+here is falsified, the correction goes in this file, in the open,
+with the date. Done is not gone applies to FAQs too.
+
+Licence: CC-BY-SA-4.0. Grammar: RFC 5234 ABNF,
+`1-formats/deed/spec/abnf/deed.abnf` in `metadatastician/standards`.
+Companion: `docs/WHY-DEED.adoc` (lattice work, landing separately;
+until it is on main this reference is a forward pointer, not a
+receipt).
