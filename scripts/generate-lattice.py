@@ -56,3 +56,75 @@ ld={"@context":{"@vocab":"https://stuff-of-awe.github.io/prover-images/lattice#"
 imgs=[n for n in nodes if n['kind']=='image']
 (r/"lattice/index.json").write_text(json.dumps({"schema":"prover-images-index/1","generated":meta.get('generated'),"arch":"linux/amd64","images":imgs},indent=2)+"\n")
 print(f"generated nodes={len(nodes)} edges={len(edges)} images={len(imgs)} from lattice.deed")
+
+# Idris2 projection: same nodes/edges as typed data + proof.
+# lattice/idris2/Lattice.idr proves checker-True => WellFormed
+# (endpoints declared, provenance/rel non-empty, ids duplicate-free,
+# image digests exactly sha256:+64 lower-case hex).
+# Proof is split into per-node/per-edge definitions: one giant nested
+# proof term OOM-killed the elaborator (verified 24/12/2026), and
+# whole-lattice checker reflection does not evaluate at this scale.
+kind_map={'repository':'Repository','registry':'Registry','image':'Image','absent-project':'AbsentProject'}
+def idr_str(s): return '[' + ','.join("'" + c.replace(chr(92),chr(92)*2).replace("'",chr(92)+"'") + "'" for c in s) + ']'
+hexchars="0123456789abcdef"
+def elem_proof(c):
+    i=hexchars.index(c); return "(" + "There ("*i + "Here" + ")"*i + ")"
+def allhex_proof(hexs):
+    if not hexs: return "AllHexNil"
+    return f"(AllHexCons {elem_proof(hexs[0])} {allhex_proof(hexs[1:])})"
+def node_ok(n):
+    if n['kind']=='image':
+        hexs=n['digest'][len("sha256:"):]
+        return f"(ImageOk (MkDigestShape {idr_str(hexs)} Refl {allhex_proof(hexs)} Refl))"
+    return {'repository':'(NonImageOk)','registry':'(RegistryOk)','absent-project':'(AbsentOk)'}[n['kind']]
+ids=[n['id'] for n in nodes]
+def id_in(x):
+    i=ids.index(x); return "(" + "ThereId ("*i + "HereId" + ")"*i + ")"
+def not_in(x, rest):
+    if not rest: return "(notInNil)"
+    return f"(notInCons (textNotEq Refl) {not_in(x, rest[1:])})"
+lines=["-- SPDX-License-Identifier: MPL-2.0",
+"||| GENERATED from lattice/lattice.deed by scripts/generate-lattice.py.",
+"||| Do not hand-edit: edit the deed and regenerate.",
+"||| Proof split per node/edge: one nested proof term OOM-killed",
+"||| the elaborator, and whole-lattice checker reflection does",
+"||| not evaluate in the typechecker at this scale (24/12/2026).",
+"module LatticeData","","import Lattice","import Data.List.Elem","","%default total",""]
+for i,n in enumerate(nodes):
+    dig=f"(Just {idr_str(n['digest'])})" if n.get('digest') else "Nothing"
+    lines+=[f"-- {n['id']}" + (f" {n['digest']}" if n.get('digest') else ""),
+            "public export %tcinline",f"node{i} : Node",
+            f"node{i} = MkNode {idr_str(n['id'])} {kind_map[n['kind']]} {dig}","",
+            f"nodeOk{i} : NodeOk LatticeData.node{i}",
+            f"nodeOk{i} = {node_ok(n)}",""]
+lines+=["public export %tcinline","latticeNodes : List Node",
+        "latticeNodes = [" + ", ".join(f"node{i}" for i in range(len(nodes))) + "]",""]
+for i,e in enumerate(edges):
+    lines+=[f"-- {e['from']} -{e['rel']}-> {e['to']} ({e['provenance']})",
+            "public export %tcinline",f"edge{i} : Edge",
+            f"edge{i} = MkEdge {idr_str(e['from'])} {idr_str(e['to'])} {idr_str(e['rel'])} {idr_str(e['provenance'])}","",
+            f"edgeOk{i} : EdgeOk LatticeData.latticeNodes LatticeData.edge{i}",
+            f"edgeOk{i} = MkEdgeOk {id_in(e['from'])} {id_in(e['to'])} (MkNonEmpty '{e['rel'][0]}') (MkNonEmpty '{e['provenance'][0]}')",""]
+lines+=["public export %tcinline","latticeEdges : List Edge",
+        "latticeEdges = [" + ", ".join(f"edge{i}" for i in range(len(edges))) + "]",""]
+# suffix nodup proofs, one definition each
+for i in range(len(nodes)-1,-1,-1):
+    suffix=", ".join(f"LatticeData.node{j}" for j in range(i,len(nodes)))
+    nxt=f"nodup{i+1}" if i+1<len(nodes) else "NoDupNil"
+    lines+=[f"nodup{i} : NoDupIds [{suffix}]",
+            f"nodup{i} = NoDupCons {not_in(nodes[i]['id'], nodes[i+1:])} {nxt}",""]
+def chain(cons,nil,names):
+    out=nil
+    for nm in reversed(names): out=f"({cons} {nm} {out})"
+    return out
+lines+=["||| The receipt: typechecking this module verifies every",
+"||| endpoint is declared, relation/provenance non-empty, ids",
+"||| duplicate-free, image digests sha256: + 64 lower-case hex.",
+"public export",
+"latticeWellFormed : WellFormed LatticeData.latticeNodes LatticeData.latticeEdges",
+"latticeWellFormed = MkWellFormed "
+ + chain("AllNodesOkCons","AllNodesOkNil",[f"nodeOk{i}" for i in range(len(nodes))])
+ + " nodup0 "
+ + chain("AllEdgesOkCons","AllEdgesOkNil",[f"edgeOk{i}" for i in range(len(edges))]),""]
+(r/"lattice/idris2/LatticeData.idr").write_text("\n".join(lines))
+print(f"generated LatticeData.idr nodes={len(nodes)} edges={len(edges)}")

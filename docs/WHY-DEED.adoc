@@ -31,8 +31,9 @@ asks nothing of consumers; it earns its keep on the maintainer side.
 == Honest limits
 The deed is not magic and not yet folded into
 `prover-images_chora.deed` as a lattice clause; that waits on the
-standards grammar admitting it (one-deed-per-repo). The Idris2 schema
-is written but not yet typechecked in CI. Generated files are only
+standards grammar admitting it (one-deed-per-repo). The Idris2 schema is typechecked against the generated lattice
+data (direct proof term; dangling-edge mutant rejected), but not
+yet wired into CI. Generated files are only
 as fresh as the last generator run; the validator
 (`scripts/validate-lattice.py`) checks counts, digests and dangling
 edges, not upstream truth.
