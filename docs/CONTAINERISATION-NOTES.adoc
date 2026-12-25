@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+// SPDX-FileCopyrightText: 2024-2026 Jonathan D.A. Jewell (hyperpolymath)
+= Notes on containerisation
+:toc:
+:toc-placement: preamble
+
+These images are not "Podman images" or "Docker images". They are OCI
+(Open Container Initiative) images, published to GHCR (the GitHub
+Container Registry). Any OCI-compliant runtime can pull and run the
+same image, unchanged: Podman, Docker, nerdctl/containerd, and others
+in that family. The choice of runtime is the consumer's, not the
+image's. What differs between runtimes is not whether the image runs,
+but the small print around it, and that small print matters most to
+an external AI (or any remote, unattended consumer) that has no local
+installation of the prover and is relying on the image alone.
+
+== Where the images are, honestly
+
+The repository now lives at `stuff-of-awe/prover-images`. The
+published packages did not move with it: container packages do not
+transfer with a repository, so all 13 images are currently pulled
+from the old namespace, `ghcr.io/hyperpolymath/prover-images/<name>`,
+detached from the repository but public and anonymously pullable, no
+authentication needed. Nothing is yet published under
+`ghcr.io/stuff-of-awe/prover-images/`. Until the publish gates are
+fixed and the images are republished and made public there, the
+hyperpolymath namespace is the working address, and any document
+naming the stuff-of-awe namespace for pulling is ahead of reality.
+
+There is no `latest` tag, by design. Images are tagged by commit
+(`sha-<commit>`) and are meant to be consumed by digest,
+`ghcr.io/hyperpolymath/prover-images/agda@sha256:<digest>`, so a
+proof receipt names the exact environment its checker ran in. The
+consequence for a remote consumer is that it cannot guess an address:
+it needs the digest from `docs/REGISTRY.adoc`, and that registry must
+list all 13 images with current digests or the undiscoverable ones
+might as well not exist.
+
+Images are `linux/amd64` only. An arm64 host (Apple Silicon, arm
+servers) will either refuse or emulate, slowly. That is a property
+of the build matrix, not of OCI, and no runtime choice fixes it.
+
+== The runtimes, and their nuances
+
+[cols="1,3",options="header"]
+|===
+| Runtime | Nuances for a remote or AI consumer
+
+| Podman
+| Daemonless and rootless by default. The consumer's own user runs
+the container, so files written to a mounted volume come back owned
+by that user, which is usually what an unattended agent wants. The
+catch is user-namespace mapping: inside the container the image's
+non-root user `prover` (uid 1001) is mapped, and a bind-mounted
+directory may appear with shifted ownership unless `--userns=keep-id`
+(or an equivalent mapping) is used. SELinux hosts may also need the
+`:Z` or `:z` volume suffix before the container can read the mount
+at all. None of this is visible in the image; it is host policy.
+
+| Docker
+| A root-owned daemon does the work, so the same command that is
+harmless under rootless Podman is, in effect, root-equivalent access
+to the host for whoever can talk to the daemon. An AI given Docker
+access should be treated as given host access, and sandboxed
+accordingly. Volumes behave simply (no user mapping), but files the
+container writes as uid 1001 land on the host owned by uid 1001,
+which may not be the consumer's user. Networking defaults to a
+bridge with NAT; `--network=none` is available and is the right
+default for a proof checker that should not phone home.
+
+| nerdctl / containerd
+| Same OCI images, containerd underneath, Docker-compatible command
+line. Rootless mode exists but is opt-in and less travelled than
+Podman's. The practical nuance for an external consumer is
+availability: nerdctl is common on Kubernetes-adjacent hosts and rare
+on laptops, so documentation that assumes it will strand most
+readers. Image pulling, digest pinning and volume flags behave as a
+Docker user would expect.
+|===
+
+Common to all three: the image does not care which one runs it, the
+digest is the identity in every case, and a consumer that records
+the digest has recorded the environment, whichever runtime it used.
+
+== What an external AI still needs
+
+A container removes the installation problem, not the runtime
+problem. A remote AI with no prover installed can pull an image and
+run the checker, but it still needs a host with an OCI runtime, on
+linux/amd64, with permission to run containers. There is currently
+no hosted execution door for these images: no MCP server, no API, no
+reusable consumer workflow. "Use it without installing it" is true
+only down to the runtime layer.
+
+Entrypoints are not uniform. Some images default to a shell, some to
+`--version`; none defines a common entrypoint. A remote caller must
+therefore know each checker's binary name and arguments, and should
+pass them explicitly rather than rely on the default command, for
+example:
+
+[source,console]
+----
+podman run --rm --network=none \
+  -v "$PWD:/work:Z" -w /work \
+  ghcr.io/hyperpolymath/prover-images/agda@sha256:<digest> \
+  agda --safe --without-K --cubical-compatible -W error Proof.agda
+----
+
+The same line works with `docker` or `nerdctl` substituted, minus
+the `:Z` suffix where SELinux is not in play.
+
+Two content caveats a remote consumer must not misread. The Agda
+image carries cubical mode in the Agda binary; it does not carry the
+cubical library (`Cubical.*`), and mode is not library. The Lean
+image is core Lean without Mathlib, and the Rocq image is the
+standard library without MathComp. An AI that assumes the usual
+libraries are present will write proofs that fail for environmental
+reasons, not mathematical ones.
+
+== Rules of thumb
+
+* Pin by digest, never by floating tag; there is no `latest` to
+  float on in any case.
+* Run with `--network=none` unless the checker genuinely needs the
+  network, and say so when it does.
+* Mount the work, do not bake it in; expect ownership mapping to
+  differ between rootless Podman and Docker, and check who owns the
+  outputs before trusting them.
+* Treat Docker daemon access as host access when deciding what an
+  agent may do unattended; prefer rootless Podman for that case.
+* Record runtime, image digest and checker version together in any
+  receipt. The digest alone identifies the image; the runtime is
+  context, not identity.
