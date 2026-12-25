@@ -1,0 +1,51 @@
+= Remote access to verified checkers
+:toc:
+
+Verified 24/12/2026: 13/13 images anonymously pullable by digest from
+`ghcr.io/hyperpolymath/prover-images/*` (detached after transfer);
+0/13 yet under `ghcr.io/stuff-of-awe/prover-images/*`. No `latest` tag
+by design; pin the digest. linux/amd64 only. Machine-readable index:
+`index/remote-access.json`. Lattice/llms.txt: PR #27.
+
+== Run one now (no local install beyond an OCI runtime)
+[source,shell]
+----
+podman run --rm -v "$PWD:/work:Z" -w /work \
+  ghcr.io/hyperpolymath/prover-images/agda@sha256:2e9d6078226253f880885ec3348d08b31b07765a74a1b52a03e111c0bbf9fa83 \
+  agda --safe --without-K YourFile.agda
+----
+Docker/nerdctl: same image, drop `:Z` where SELinux is absent.
+
+== Run in GitHub Actions (nothing installed locally)
+Copy `docs/examples/consumer-workflow.yml` into your repository's
+`.github/workflows/`, set the checker and command. The job container
+is the pinned image; GitHub pulls it anonymously.
+
+== Images
+[cols="1,3,1,1"]
+|===
+|Name |Digest-pinned reference |Checker |Layers
+|candle |`ghcr.io/hyperpolymath/prover-images/candle@sha256:766eeae4e9f2ea2266d2b6de06dea0b9f491c55b82a68aa07312abd8b668165e` |candle |46 MiB
+|metamath |`ghcr.io/hyperpolymath/prover-images/metamath@sha256:2fa9ddd5a64ac4da3c1d91a48cd852f18cc85498fc57cc8a10d09607a169dafc` |metamath |29 MiB
+|pwg1-receipt |`ghcr.io/hyperpolymath/prover-images/pwg1-receipt@sha256:b6db47f09feba993ae3b128759a3eee873e436b039f2e46e69d491ec038e553a` |check-pwg1-receipt |29 MiB
+|spark |`ghcr.io/hyperpolymath/prover-images/spark@sha256:ea9ff5533e3061db92e6ae5f889a190888968155891c252ed01f493021468f7a` |gnatprove |650 MiB
+|idris2 |`ghcr.io/hyperpolymath/prover-images/idris2@sha256:42259900e0bd4e023073e4c10a5d6b64a6dee7d676fe842760dc4c5117bdbfdc` |idris2 |61 MiB
+|ats2 |`ghcr.io/hyperpolymath/prover-images/ats2@sha256:0f90230994ee7209b82760b29548f3cb6411770f8a8e92cb55935a16f9564f57` |patsopt |32 MiB
+|lean |`ghcr.io/hyperpolymath/prover-images/lean@sha256:348709b5d850aac5dc878316b025c71c81045fcaaa50a27d076e2b4c5ebd17bc` |lean |863 MiB
+|agda |`ghcr.io/hyperpolymath/prover-images/agda@sha256:2e9d6078226253f880885ec3348d08b31b07765a74a1b52a03e111c0bbf9fa83` |agda |350 MiB
+|rocq |`ghcr.io/hyperpolymath/prover-images/rocq@sha256:8e1860e003c319f1f4a6475bacfe4e2c70bfb1ee9b9cb85758c073aa7e2a6841` |coqc |715 MiB
+|rust-provers |`ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:5e393d3cf93357c7c9fd9193503fed07add8bc3ba4b9ab7e8a6f2e5432c3f529` |bash |2813 MiB
+|aeneas |`ghcr.io/hyperpolymath/prover-images/aeneas@sha256:bd7d54ef9aac0d19e232bbde0db58cbe814395a44b1957e6c99d78d7e33bd25a` |bash |2308 MiB
+|creusot |`ghcr.io/hyperpolymath/prover-images/creusot@sha256:4263f4bc8cc795c0f0a5c0c2202af8bf50fa040d95c0fbdbe952952a7117c84b` |cargo creusot |2969 MiB
+|verus |`ghcr.io/hyperpolymath/prover-images/verus@sha256:c9d449abf2749f7cca3b7bface3652c4430571941afc13520042e0ded14a5eb9` |verus |398 MiB
+|===
+
+== Honest limits
+Entrypoints are not uniform (default CMD varies; see index). Agda
+image: cubical mode in binary, cubical library not included. Lean:
+core, no Mathlib. Rocq: stdlib, no MathComp. No hosted execution
+door (MCP/API) exists yet; a hosted door would need a sandboxed
+runner, abuse/rate limits, and a funding/owner decision, so the
+consumer-workflow route is the shortest honest remote path.
+Reattach to stuff-of-awe namespace: owner acts in REATTACH packet
+(publish-gate flip, republish, 13 package visibility/connect).
