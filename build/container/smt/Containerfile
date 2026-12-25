@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Z3 + cvc5 SMT pair, Tier 1 (ALTERNATIVES.md item 7). DEFINED, NOT
+# PUBLISHED: authored 24/12/2026, never built here, no publish gate.
+# No official images found; built from upstream release binaries on
+# the same pinned Debian base as agda/lean.
+#
+# Versions/assets evidenced 24/12/2026:
+#   Z3 5.4.0: github.com/Z3Prover/z3/releases/download/z3-5.4.0/
+#             z3-5.4.0-x64-glibc-2.39.zip (asset name via downstream
+#             Stainless CI pin; MIT)
+#   cvc5 1.4.2: github.com/cvc5/cvc5/releases/download/cvc5-1.4.2/
+#             cvc5-Linux-x86_64-static.zip (BSD-3-Clause default
+#             build; do NOT substitute a GPL finite-field variant)
+# Checksums were NOT verifiable from official pages that day, so
+# they are required build args and the build FAILS CLOSED without
+# them. Capture from the official release pages, then hard-code:
+#   --build-arg Z3_SHA256=... --build-arg CVC5_SHA256=...
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+ARG Z3_VERSION=5.4.0
+ARG CVC5_VERSION=1.4.2
+ARG Z3_SHA256=
+ARG CVC5_SHA256=
+
+RUN set -eu; \
+    test -n "${Z3_SHA256}" || { echo "Z3_SHA256 required (official release page)" >&2; exit 1; }; \
+    test -n "${CVC5_SHA256}" || { echo "CVC5_SHA256 required (official release page)" >&2; exit 1; }; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl unzip git bash grep sed findutils coreutils; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/z3.zip \
+      "https://github.com/Z3Prover/z3/releases/download/z3-${Z3_VERSION}/z3-${Z3_VERSION}-x64-glibc-2.39.zip"; \
+    echo "${Z3_SHA256}  /tmp/z3.zip" | sha256sum --check --strict; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/cvc5.zip \
+      "https://github.com/cvc5/cvc5/releases/download/cvc5-${CVC5_VERSION}/cvc5-Linux-x86_64-static.zip"; \
+    echo "${CVC5_SHA256}  /tmp/cvc5.zip" | sha256sum --check --strict; \
+    mkdir -p /opt/z3 /opt/cvc5; \
+    unzip -q /tmp/z3.zip -d /opt/z3; \
+    unzip -q /tmp/cvc5.zip -d /opt/cvc5; \
+    rm /tmp/z3.zip /tmp/cvc5.zip; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+
+# UNTESTED archive layouts: locate the binaries rather than assuming
+# a top-level directory name, and fail if either is absent.
+RUN set -eu; \
+    z3bin="$(find /opt/z3 -type f -name z3 | head -n1)"; \
+    cvc5bin="$(find /opt/cvc5 -type f -name cvc5 | head -n1)"; \
+    test -n "${z3bin}" && test -n "${cvc5bin}"; \
+    ln -s "${z3bin}" /usr/local/bin/z3; \
+    ln -s "${cvc5bin}" /usr/local/bin/cvc5; \
+    chmod -R a+rX /opt/z3 /opt/cvc5
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+
+# Smoke tests as non-root. UNTESTED output formats.
+RUN z3 --version && cvc5 --version
+
+LABEL org.opencontainers.image.title="prover-images/smt" \
+      org.opencontainers.image.description="Z3 ${Z3_VERSION} + cvc5 ${CVC5_VERSION} (upstream release binaries, SHA256 required at build) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="MIT AND BSD-3-Clause AND MPL-2.0" \
+      org.opencontainers.image.version="z3-${Z3_VERSION}+cvc5-${CVC5_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="smt" \
+      io.hyperpolymath.checker.version="z3-${Z3_VERSION}+cvc5-${CVC5_VERSION}" \
+      io.hyperpolymath.status="defined-not-published"

@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# F*, Tier 1 (ALTERNATIVES.md item 5). DEFINED, NOT PUBLISHED:
+# authored 24/12/2026, never built here, no publish gate wired.
+#
+# Upstream official image existence verified 24/12/2026: FStarLang
+# INSTALL.md names `fstarlang/fstar` (and `fstarlang/fstar-emacs`) on
+# Docker Hub, "automatically kept up to date through a cloud build".
+# NO versioned tag was verifiable from public pages searched that day,
+# so this file is deliberately FAIL-CLOSED: the builder must supply
+# the digest captured from Docker Hub at build time, e.g.
+#   --build-arg FSTAR_IMAGE=fstarlang/fstar@sha256:<digest>
+# and record the F* version that digest reports (fstar.exe --version)
+# in this header before any publish. Do not publish from `latest`.
+ARG FSTAR_IMAGE=
+FROM ${FSTAR_IMAGE}
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+USER root
+RUN set -eu; \
+    if ! id prover >/dev/null 2>&1; then \
+      if getent passwd 1001 >/dev/null; then \
+        echo "uid 1001 already taken upstream; resolve before publish" >&2; exit 1; \
+      fi; \
+      useradd --create-home --uid 1001 --user-group prover 2>/dev/null \
+        || adduser --disabled-password --gecos '' --uid 1001 prover; \
+    fi
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root. UNTESTED: binary name (fstar.exe) and its
+# --version output not verified against the image; adjust on first
+# build, do not weaken to `|| true`.
+RUN command -v fstar.exe && fstar.exe --version
+
+LABEL org.opencontainers.image.title="prover-images/fstar" \
+      org.opencontainers.image.description="F* (upstream official image, digest supplied at build; version to record) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="Apache-2.0 AND MPL-2.0" \
+      org.opencontainers.image.base.name="docker.io/fstarlang/fstar" \
+      io.hyperpolymath.checker="fstar" \
+      io.hyperpolymath.status="defined-not-published"
