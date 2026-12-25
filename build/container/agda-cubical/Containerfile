@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# agda-cubical: the DE MORGAN CUBICAL world (CCHM: connections,
+# reversal, Glue, computational univalence) WITH the cubical
+# library (Cubical.*). Distinct from the existing `agda` image,
+# which has cubical MODE in the binary and no cubical library.
+# DEFINED, NOT PUBLISHED: authored 24/12/2026, never built here,
+# no publish gate wired. See docs/POLYGON-WORLDS.adoc.
+#
+# Upstream facts verified 24/12/2026: agda/cubical v0.9 is the
+# release upstream's table certifies for Agda v2.8.0 (not 2.9.0).
+# Library licence metadata disagrees (MIT vs NOASSERTION):
+# CUBICAL_COMMIT is a required build arg, build FAILS CLOSED
+# without it, and the LICENSE text at that commit must be read
+# before any redistribution.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS build
+ARG AGDA_VERSION=2.8.0
+ARG CUBICAL_VERSION=0.9
+ARG CUBICAL_COMMIT=
+RUN set -eu; \
+    test -n "${CUBICAL_COMMIT}" || { echo "CUBICAL_COMMIT required (v0.9 tag commit; read its LICENSE)" >&2; exit 1; }; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl git bash grep sed findutils coreutils \
+      ghc cabal-install; \
+    cabal update; \
+    cabal v2-install --installdir=/opt/agda-cubical/bin "Agda-${AGDA_VERSION}"; \
+    git clone https://github.com/agda/cubical /opt/agda-cubical/cubical; \
+    git -C /opt/agda-cubical/cubical checkout --detach "${CUBICAL_COMMIT}"; \
+    rm -rf /opt/agda-cubical/cubical/.git; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+ARG AGDA_VERSION=2.8.0
+ARG CUBICAL_VERSION=0.9
+COPY --from=build /opt/agda-cubical /opt/agda-cubical
+ENV PATH="/opt/agda-cubical/bin:${PATH}" \
+    AGDA_CUBICAL_LIB=/opt/agda-cubical/cubical/cubical.agda-lib
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root. UNTESTED: binary shared-library needs
+# on slim, and library registration. First build must add a
+# positive control importing Cubical.Core.Primitives with
+# --cubical and a mutant that must fail; --version alone does
+# not prove the library is visible.
+RUN agda --version
+
+LABEL org.opencontainers.image.title="prover-images/agda-cubical" \
+      org.opencontainers.image.description="Agda ${AGDA_VERSION} + cubical library v${CUBICAL_VERSION} (de Morgan cubical) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="MPL-2.0" \
+      org.opencontainers.image.version="${AGDA_VERSION}+cubical-${CUBICAL_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="agda-cubical" \
+      io.hyperpolymath.checker.version="${AGDA_VERSION}+cubical-${CUBICAL_VERSION}" \
+      io.hyperpolymath.status="defined-not-published"

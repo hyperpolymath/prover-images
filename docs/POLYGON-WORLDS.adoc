@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: MPL-2.0
+= Polygon worlds: shape type theories up to hexagonal
+:toc: macro
+
+Jonathan's ruling, 24/12/2026: the polygon worlds up to hexagonal
+and no further, as images in prover-images (not "proven-images"),
+separately accessible alongside the existing containers. This
+document is the honest map of what exists. Defined, not published:
+no image here has been built, pushed, or wired into a publish gate
+(blocked on the Tier 0 reattach/index fix; see
+`ALTERNATIVE-IMAGES.adoc`).
+
+toc::[]
+
+== The correction first: it is not a ladder of side-counts
+
+There is no known family "one type theory per polygon, primes
+fundamental, composites constructed". Shape in type theory is not
+the number of sides of a 2-D polygon. It is the *category of
+shapes* whose maps say how dimensions may be substituted:
+
+* *simplicial*: simplices (point, segment, triangle, tetrahedron,
+  …). Directed: a 1-simplex is an arrow, not a reversible path.
+* *cubical*: cubes `I^n` (segment, square, cube, …). The square is
+  not "the 4-gon world that happens to work best"; it is `I × I`,
+  two independent interval dimensions. Four is `2 × 2`, not a
+  prime, and that is exactly why it is the workhorse: products of
+  intervals are what substitution needs.
+* *Cartesian cubical*: same cubes, different maps — faces,
+  degeneracies, symmetries, diagonals, but no connections
+  (`i ∧ j`, `i ∨ j`) and no reversal. A different cube category,
+  not a different polygon.
+* *de Morgan cubical* (CCHM, Cubical Agda): connections and
+  reversal primitive, diagonals derived.
+* *globular*: discs with source/target boundaries (weak
+  ω-categories). Tools exist (Globular, homotopy.io) but they are
+  web diagram editors for finitely presented n-categories, not
+  batch checkers with a library; no container recipe here.
+* *opetopic*: opetopes (trees of pasting diagrams; the pentagon
+  appears as the 3-dimensional associahedron shape). Orchard /
+  Opetopic are dormant research tools; no maintained checker or
+  library to package honestly.
+
+== Pentagonal and hexagonal: no such type theory found
+
+Searched 24/12/2026. No "pentagonal type theory" or "hexagonal
+type theory", and no proof assistant for either, was found.
+Pentagon and hexagon in this neighbourhood are *coherence
+diagrams*, not shape worlds: Mac Lane's pentagon (associativity
+coherence, five bracketings) and hexagon (braiding coherence).
+They are theorems to check inside the worlds above, not worlds
+themselves. Packaging an image labelled pentagonal or hexagonal
+would be a fake, so there is none. If a genuine pentagonal/
+hexagonal shape theory with a checker appears, it slots in here
+under Jonathan's up-to-hexagonal bound.
+
+== The real set (three new recipes, one already in flight)
+
+[cols="1,2,2,2",options="header"]
+|===
+| Image | World | Upstream pin | Status, 24/12/2026
+
+| `rzk`
+| Simplicial (Riehl–Shulman): directed interval, extension types,
+  Segal/Rezk types; synthetic ∞-categories. Library: sHoTT.
+| Rzk 0.11.5 from Hackage (BSD-3-Clause), cabal install;
+  sHoTT commit is a required build arg (licence to verify in-repo
+  before redistribution)
+| Recipe defined, untested. Upstream active; 0.11.5 on Hackage
+  16/12/2026. Experimental prototype by its own description.
+
+| `agda-cubical`
+| De Morgan cubical (CCHM): connections, reversal, Glue,
+  computational univalence. The cubical *library* (`Cubical.*`),
+  not merely cubical *mode* in the Agda binary — the existing
+  `agda` image has the mode and not the library.
+| Agda 2.8.0 + agda/cubical v0.9 (the pair upstream's own table
+  certifies; v0.9 does not claim Agda 2.9.0). Library licence:
+  verify `LICENSE` in-repo before redistribution (metadata has
+  disagreed: MIT vs NOASSERTION).
+| Recipe defined, untested, fail-closed on the cubical commit.
+
+| `cooltt`
+| Cartesian cubical: diagonals primitive, no connections or
+  reversal; extension types, `coe`/`hcom`, V-types.
+| RedPRL/cooltt (Apache-2.0), OCaml 5.0 + opam; commit is a
+  required build arg (no release tags to pin).
+| Recipe defined, untested. Research checker, small library
+  (`test/` examples), not a Mathlib-scale corpus.
+
+| `arend` (already defined, PR #28)
+| HoTT-I: interval type, cubical syntax, univalence not fully
+  computational. A fourth, distinct stance on cubes.
+| Arend 1.13.0 + arend-lib (Apache-2.0)
+| Not duplicated here; see `ALTERNATIVE-IMAGES.adoc`.
+|===
+
+Historical cubical checkers (cubicaltt, redtt) are deliberately
+not in this set: dormant, build archaeology, and cooltt is redtt's
+successor for the Cartesian world. Label them artefacts if ever
+packaged, per `ALTERNATIVES.md` Tier 4.
+
+== What "separately accessible" still needs
+
+. Tier 0 first: publish gates reattached to
+  `stuff-of-awe/prover-images`, packages public and connected,
+  machine-readable index. A polygon image published into the
+  detached state helps nobody.
+. Capture the fail-closed pins: sHoTT commit + licence, cubical
+  v0.9 commit + licence text, cooltt commit. Replace build args
+  with hard-coded values and checksums where tarballs are used.
+. First build is the real test: every smoke test here is UNTESTED.
+  Rzk cabal build time, Agda 2.8.0 cabal build, cooltt opam pin
+  behaviour, and sHoTT typecheck cost are all open. Fix forward;
+  do not weaken a smoke test to `|| true`.
+. Positive/negative controls per image before any claim: a file
+  that must check (path/Glue in agda-cubical, a Segal/Rezk
+  definition in rzk, an extension-type example in cooltt) and a
+  mutant that must fail. Controls and axiom audit are the receipt,
+  not the container.
+. arm64 untested for all three.
+
+== Honest limits
+
+These recipes prove nothing about upstream checker correctness,
+canonicity, or soundness. Rzk and cooltt are research prototypes;
+agda-cubical is an experimental library by its own description.
+Sizes are unknown until build receipts replace estimates. Nothing
+here is pentagonal or hexagonal, because nothing real was found
+to package under those names.
