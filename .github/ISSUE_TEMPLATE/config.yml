@@ -1,7 +1,15 @@
 # SPDX-License-Identifier: MPL-2.0
-# Blank issues are disabled deliberately.
-# Intake Spec (docs/ISSUE-INTAKE-SPEC.adoc) Rule 4: an issue that fits none of
-# the templates (bug / decision / campaign) does not fit this repository.
-# The blank form is how the 2026-09-22 unstructured bulk-filing shape becomes
-# possible again; it is not an acceptable intake path.
+# Blank issues disabled deliberately (existing ruling, kept).
+# NOTE: the current config cites docs/ISSUE-INTAKE-SPEC.adoc, which does
+# not exist in the repo at 8af81ae — restore the spec or drop the cite.
 blank_issues_enabled: false
+contact_links:
+  - name: Security / vulnerability report (private)
+    url: https://github.com/stuff-of-awe/prover-images/security/advisories/new
+    about: Never file vulnerabilities as public issues or discussions.
+  - name: Questions and discussion
+    url: https://github.com/stuff-of-awe/prover-images/discussions
+    about: How to pull, pin or run an image belongs in Discussions.
+  - name: Registry and digests
+    url: https://github.com/stuff-of-awe/prover-images/blob/main/docs/REGISTRY.adoc
+    about: Check published digests before filing a missing-image issue.

@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= Name and topics proposal (proposal only, 24/12/2026)
+
+Nothing here is applied. Renaming a repository or its GHCR packages is
+an owner act with gate, label and consumer fallout; topics and the
+description are cheap and reversible. Do the cheap part first.
+
+== The problem
+
+`prover-images` is accurate but generic: an AI or human searching
+"Agda container", "Rocq docker image", "Lean OCI", "Creusot image" or
+"proof checker containers" has almost no surface to land on. The README
+first paragraph and the repo description/topics are that surface.
+
+== Recommendation
+
+. *Keep the repo name* `prover-images` for now. It is already the
+  package namespace (`ghcr.io/hyperpolymath/prover-images/*`, detached)
+  and every consumer pin names it; a rename before reattach compounds
+  two migrations. Revisit only bundled with the reattach decision.
+. If a rename is ever bundled with reattach, prefer
+  `proof-checker-images` (says checker, not prover: these images fix
+  checker environments, they hold no proofs) over `oci-provers` or
+  `formal-verification-images`. Price: new namespace, old packages
+  orphaned or redirected by hand, every receipt template updated.
+. *Set the description* (≤350 chars), e.g.: "Pinned OCI container
+  images of proof checkers for formal verification: Agda, Rocq, Lean,
+  Idris 2, ATS2, SPARK/GNATprove, Candle, Metamath, Creusot, Verus,
+  Aeneas/Charon, Kani, Prusti. Pull by digest, pin in your proof
+  receipt. linux/amd64, non-root."
+. *Set topics* (GitHub allows 20), checker names first because that is
+  what people and AIs search:
++
+----
+agda, rocq, coq, lean4, idris2, ats2, spark, gnatprove, creusot,
+verus, aeneas, metamath, candleml, proof-checker, formal-verification,
+theorem-proving, oci, container-images, ghcr, reproducible-builds
+----
++
+(`coq` kept as the search alias for Rocq; drop `candleml` if the exact
+upstream name should be `candle` — verify before applying.)
+. *README first paragraph* already carries the keyword load in the
+  staged proposal; keep checker names spelled out, never only in a
+  table an indexer may skip.
+. *Machine-readable index* (`index.json`: name, digest, version,
+  entrypoint, licence, size, stance) is the real AI door; topics only
+  get an AI to the repo, the index gets it to a digest.
