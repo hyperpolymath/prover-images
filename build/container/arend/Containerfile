@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Arend, Tier 1 (ALTERNATIVES.md item 10). DEFINED, NOT PUBLISHED:
+# authored 24/12/2026, never built here, no publish gate wired.
+# HoTT-I interval checker; cheapest distinct geometry in Tier 1.
+# Same pinned Debian base as agda/lean, plus a JDK.
+#
+# Upstream facts verified 24/12/2026 (github.com/arend-lang/Arend
+# README; arend-lang.github.io release notes): latest release ships
+# Arend.jar + arend-lib.zip, needs JDK 21 or later, usage
+# `java -jar Arend.jar [path-to-library]`; 1.13.0 released
+# 28/11/2026 (directed type theory). Apache-2.0.
+# NOT verified: exact release-tag spelling (v1.13.0 vs 1.13.0) and
+# asset checksums. Tag is a build arg, checksums are required build
+# args, build FAILS CLOSED without them:
+#   --build-arg AREND_TAG=<tag> --build-arg AREND_JAR_SHA256=... \
+#   --build-arg AREND_LIB_SHA256=...
+# Capture all three from the official release page, then hard-code.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+ARG AREND_VERSION=1.13.0
+ARG AREND_TAG=
+ARG AREND_JAR_SHA256=
+ARG AREND_LIB_SHA256=
+
+# JDK: Debian trixie default-jdk-headless is expected to be >= 21;
+# UNTESTED. The java -version check below is the guard: if trixie
+# ships older, pin a JDK 21 package explicitly instead.
+RUN set -eu; \
+    test -n "${AREND_TAG}" || { echo "AREND_TAG required (official release page)" >&2; exit 1; }; \
+    test -n "${AREND_JAR_SHA256}" || { echo "AREND_JAR_SHA256 required" >&2; exit 1; }; \
+    test -n "${AREND_LIB_SHA256}" || { echo "AREND_LIB_SHA256 required" >&2; exit 1; }; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl unzip git bash grep sed findutils coreutils \
+      default-jre-headless; \
+    java -version; \
+    mkdir -p /opt/arend; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /opt/arend/Arend.jar \
+      "https://github.com/arend-lang/Arend/releases/download/${AREND_TAG}/Arend.jar"; \
+    echo "${AREND_JAR_SHA256}  /opt/arend/Arend.jar" | sha256sum --check --strict; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/arend-lib.zip \
+      "https://github.com/arend-lang/Arend/releases/download/${AREND_TAG}/arend-lib.zip"; \
+    echo "${AREND_LIB_SHA256}  /tmp/arend-lib.zip" | sha256sum --check --strict; \
+    unzip -q /tmp/arend-lib.zip -d /opt/arend; \
+    rm /tmp/arend-lib.zip; \
+    printf '%s\n' '#!/bin/sh' 'exec java -jar /opt/arend/Arend.jar "$@"' \
+      > /usr/local/bin/arend; \
+    chmod a+rx /usr/local/bin/arend; \
+    chmod -R a+rX /opt/arend; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 AREND_LIB=/opt/arend
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root. UNTESTED: -h exit code/output; if -h exits
+# non-zero upstream, replace with a tiny library typecheck, not
+# `|| true`.
+RUN arend -h
+
+LABEL org.opencontainers.image.title="prover-images/arend" \
+      org.opencontainers.image.description="Arend ${AREND_VERSION} + arend-lib (upstream Arend.jar on JDK 21+, tag/checksums required at build) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="Apache-2.0 AND MPL-2.0" \
+      org.opencontainers.image.version="${AREND_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="arend" \
+      io.hyperpolymath.checker.version="${AREND_VERSION}" \
+      io.hyperpolymath.status="defined-not-published"

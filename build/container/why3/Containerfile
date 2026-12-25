@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Why3, Tier 1 (ALTERNATIVES.md item 6). DEFINED, NOT PUBLISHED:
+# authored 24/12/2026, never built here, no publish gate wired.
+#
+# Upstream official image, tag verified 24/12/2026 in the Why3 1.9.0
+# manual, section 4.1.2 (amd64 only; bundles back-end provers):
+#   https://why3.org/doc/install.html
+#   docker pull registry.gitlab.inria.fr/why3/why3:1.9.0
+# Digest NOT captured: pin by digest at first build before publishing.
+#
+# LICENCE WARNING (from ALTERNATIVES.md): Why3 is LGPL-2.1, but GUI
+# icon sets in the upstream image carry specific licences, some
+# forbidding commercial use. Strip GUI/icons (share/images) or audit
+# those licences before redistributing this image. The strip step
+# below is best-effort and UNTESTED: paths must be confirmed against
+# the real image on first build; it must not silently no-op then.
+FROM registry.gitlab.inria.fr/why3/why3:1.9.0
+
+ARG WHY3_VERSION=1.9.0
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+USER root
+RUN set -eu; \
+    find / -type d -path '*why3*/share/images' -prune -exec rm -rf {} + 2>/dev/null || true; \
+    if ! id prover >/dev/null 2>&1; then \
+      if getent passwd 1001 >/dev/null; then \
+        echo "uid 1001 already taken upstream; resolve before publish" >&2; exit 1; \
+      fi; \
+      useradd --create-home --uid 1001 --user-group prover 2>/dev/null \
+        || adduser --disabled-password --gecos '' --uid 1001 prover; \
+    fi
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root. UNTESTED output format.
+RUN command -v why3 && why3 --version
+
+LABEL org.opencontainers.image.title="prover-images/why3" \
+      org.opencontainers.image.description="Why3 ${WHY3_VERSION} (upstream official amd64 image, tag-pinned; digest pin and icon-licence audit owed) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="LGPL-2.1-only AND MPL-2.0" \
+      org.opencontainers.image.version="${WHY3_VERSION}" \
+      org.opencontainers.image.base.name="registry.gitlab.inria.fr/why3/why3:1.9.0" \
+      io.hyperpolymath.checker="why3" \
+      io.hyperpolymath.checker.version="${WHY3_VERSION}" \
+      io.hyperpolymath.status="defined-not-published"

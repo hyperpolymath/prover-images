@@ -1,0 +1,14 @@
+# Copy to .github/workflows/prover-check.yml in YOUR repository.
+# Runs a verified checker remotely; nothing to install locally.
+name: prover-check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/hyperpolymath/prover-images/agda@sha256:2e9d6078226253f880885ec3348d08b31b07765a74a1b52a03e111c0bbf9fa83
+    steps:
+      - uses: actions/checkout@v4
+      - run: agda --safe --without-K YourFile.agda
+# Swap image+command per index/remote-access.json, e.g. lean, rocq
+# (coqc), idris2, ats2 (patsopt), spark (gnatprove), verus.

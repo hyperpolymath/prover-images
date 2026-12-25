@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: MPL-2.0
+= Alternative prover images (Tier 1)
+:toc: macro
+
+Defined, not published. Authored 24/12/2026 from
+`ALTERNATIVES.md` Tier 1 (items 4–10). No image here has been built,
+pushed, or wired into a publish gate; there are no workflow files for
+them (blocked on the publish-gate/reattach fix, Tier 0). Conventions
+follow `build/container/agda` and `build/container/lean`: SPDX
+MPL-2.0 header, pinned upstream, non-root `prover` uid 1001,
+`C.UTF-8`, smoke test as the non-root user, OCI labels including
+`io.hyperpolymath.status="defined-not-published"`.
+
+toc::[]
+
+== The seven
+
+[cols="1,2,2,2",options="header"]
+|===
+| Image | Upstream pin | Licence (contents) | Verification, 24/12/2026
+
+| `isabelle`
+| `makarius/isabelle:Isabelle2025-1` (official headless, Ubuntu 22.04; `_ARM` tag exists)
+| BSD-style (labelled BSD-3-Clause; confirm exact text upstream)
+| Tag verified on the official installation page. Digest not captured.
+
+| `fstar`
+| `fstarlang/fstar` (official, auto-updated cloud build)
+| Apache-2.0
+| Image existence verified in FStarLang `INSTALL.md`. No versioned tag verifiable; build is fail-closed on a supplied digest.
+
+| `why3`
+| `registry.gitlab.inria.fr/why3/why3:1.9.0` (official, amd64 only, bundles back-end provers)
+| LGPL-2.1; GUI icon sets separately licensed, some forbidding commercial use
+| Tag verified in the Why3 1.9.0 manual §4.1.2. Digest not captured; icon strip/audit owed.
+
+| `smt`
+| Z3 5.4.0 + cvc5 1.4.2 release binaries on pinned `debian:trixie-slim`
+| MIT + BSD-3-Clause (default cvc5 build, not the GPL variant)
+| Versions/asset names evidenced; checksums not verifiable from official pages, required as build args (fail-closed).
+
+| `dafny`
+| Dafny 4.11.0 `x64-ubuntu-22.04` release zip (bundled Z3) on pinned Debian
+| MIT
+| Asset evidenced; checksum required as build arg. .NET-runtime need unresolved (docs say install .NET; some pins claim self-contained).
+
+| `rocq-mathcomp`
+| `mathcomp/mathcomp:2.4.0-rocq-prover-9.0` (official; ~2 GB)
+| CeCILL-B / LGPL-2.1
+| Tag verified on Docker Hub supported-tags list. Digest not captured. Distinct from `rocq` (9.3.0, stdlib only).
+
+| `arend`
+| Arend 1.13.0 `Arend.jar` + `arend-lib.zip`, JDK 21+, on pinned Debian
+| Apache-2.0
+| Assets/JDK requirement verified in upstream README; 1.13.0 release notes dated 28/11/2026. Tag spelling and checksums unverified, required as build args.
+|===
+
+== Sources
+
+* Isabelle: https://isabelle.in.tum.de/website-Isabelle2025-1/installation.html
+* F*: FStarLang `INSTALL.md`, "Running F* from a docker image"
+  (`fstarlang/fstar`, `fstarlang/fstar-emacs`, auto-updated).
+* Why3: https://why3.org/doc/install.html (§4.1.2, amd64, tag 1.9.0);
+  icon-licence warning in upstream README.
+* Z3/cvc5: upstream GitHub releases (`Z3Prover/z3`, `cvc5/cvc5`);
+  asset names corroborated by downstream CI pins.
+* Dafny: https://dafny.org/dafny/Installation and
+  `dafny-lang/dafny` releases.
+* MathComp: https://hub.docker.com/r/mathcomp/mathcomp
+* Arend: https://github.com/arend-lang/Arend and
+  https://arend-lang.github.io/ (1.13.0 release notes).
+
+== Before any of these is published
+
+. Tier 0 first: publish gates point at `stuff-of-awe/prover-images`,
+  packages reattached/public, machine-readable index exists. A new
+  image published into the current detached state helps nobody.
+. Capture digests for the four tag-pinned upstream images
+  (isabelle, why3, rocq-mathcomp; fstar already requires one) and
+  hard-code them in the Containerfiles. A mutable tag is not a
+  receipt pin.
+. Capture official checksums for smt/dafny/arend (and Arend's exact
+  release tag) from the upstream release pages; replace the
+  fail-closed build args with hard-coded values.
+. First build is the real test: every smoke test here is UNTESTED,
+  archive layouts are located-not-assumed, Dafny's .NET need and
+  trixie's JDK version are open questions, Why3 icon paths and
+  MathComp loadability as `prover` must be confirmed. Fix forward;
+  do not weaken a smoke test to `|| true`.
+. Licence audit per image before redistribution, Why3 icons first.
+. arm64: only Isabelle has a verified upstream ARM image; Why3 is
+  amd64-only; the rest are untested on arm64.
+
+== Honest limits
+
+These definitions prove nothing about upstream checker correctness.
+Controls and axiom/admit audit are the receipt, not the container.
+Sizes are upstream-stated or unknown until build receipts replace
+them. Nothing here is a cubical-library, Rzk, or other Tier 2+
+stance; see `ALTERNATIVES.md` for that ranking.

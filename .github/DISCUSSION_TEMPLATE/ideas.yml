@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+# Category slug = filename; the category must exist in repo Discussion
+# settings or GitHub ignores this template.
+title: "[ideas] "
+body:
+  - type: textarea
+    id: topic
+    attributes:
+      label: Idea
+      description: "Propose a new prover image or capability. Name the checker, its foundational stance, licence, and how positive/negative controls would work."
+    validations:
+      required: true
+  - type: input
+    id: image
+    attributes:
+      label: Image and digest (if relevant)
+      placeholder: "ghcr.io/hyperpolymath/prover-images/<image>@sha256:<digest>"
+    validations:
+      required: false

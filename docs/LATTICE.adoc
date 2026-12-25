@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+= The lattice: consultable, auditable, explorable
+
+An AI hitting this repo should not RAG-scrape prose first. Start at
+`lattice/index.json` (13 images, digest, pin, stance, recipe, controls),
+then `lattice/lattice.json`: typed nodes (repository, registry, image,
+absent-project) and provenance-bearing edges (defines-recipe,
+published-in, not-yet-published-in, does-not-contain). Schema:
+`lattice/lattice.schema.json`. Validate: `python3 scripts/validate-lattice.py`.
+`llms.txt` is the one-screen door. Receipt rule: cite the digest; the
+fibre (exact image identity) is carried by the receipt, not recovered
+from the kind name. Absent projects are nodes too, so absence is
+auditable, not silent.
+
+== Idris2 receipt
+
+`lattice/idris2/Lattice.idr` defines `WellFormed` semantically:
+every edge endpoint is a declared node, relation and provenance are
+non-empty, node ids are duplicate-free, and every image digest is
+exactly `sha256:` plus 64 lower-case hex characters. A boolean
+checker and a soundness theorem (`checkLatticeSound`) are proved in
+the same file. `lattice/idris2/LatticeData.idr` is generated from
+the deed with a direct constructive proof term for this lattice
+(21 nodes, 44 edges, 13 images); typechecking it is the receipt.
+Check: `scripts/check-lattice-idris.sh` with Idris 2 0.8.0, pinned
+image `ghcr.io/hyperpolymath/prover-images/idris2@sha256:42259900e0bd4e023073e4c10a5d6b64a6dee7d676fe842760dc4c5117bdbfdc`.
+The dangling-edge mutant in `lattice/idris2/Mutants/` must fail.

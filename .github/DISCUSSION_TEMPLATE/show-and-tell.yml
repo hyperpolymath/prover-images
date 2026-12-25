@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+# Category slug = filename; the category must exist in repo Discussion
+# settings or GitHub ignores this template.
+title: "[show-and-tell] "
+body:
+  - type: textarea
+    id: topic
+    attributes:
+      label: Show and tell
+      description: "Show a receipt, workflow or proof checked with one of these images. Pin the digest you used."
+    validations:
+      required: true
+  - type: input
+    id: image
+    attributes:
+      label: Image and digest (if relevant)
+      placeholder: "ghcr.io/hyperpolymath/prover-images/<image>@sha256:<digest>"
+    validations:
+      required: false

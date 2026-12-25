@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Rocq + MathComp, Tier 1 (ALTERNATIVES.md item 9). DEFINED, NOT
+# PUBLISHED: authored 24/12/2026, never built here, no publish gate.
+# Distinct from build/container/rocq (Rocq 9.3.0, stdlib only): this
+# is the turnkey MathComp library image, a non-HoTT control.
+#
+# Upstream official image, tag verified 24/12/2026 on Docker Hub
+# (supported-tags list; based on coqorg/coq, Debian 12 slim):
+#   https://hub.docker.com/r/mathcomp/mathcomp
+#   mathcomp/mathcomp:2.4.0-rocq-prover-9.0
+# A `latest-rocq-prover-9.3` tag also existed that day, but its exact
+# MathComp version was not shown, so the fully versioned 9.0 tag is
+# pinned here instead. Digest NOT captured: pin by digest at first
+# build before publishing. Size ~2 GB per Hub tag summary.
+FROM mathcomp/mathcomp:2.4.0-rocq-prover-9.0
+
+ARG MATHCOMP_VERSION=2.4.0
+ARG ROCQ_VERSION=9.0
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+USER root
+RUN set -eu; \
+    if ! id prover >/dev/null 2>&1; then \
+      if getent passwd 1001 >/dev/null; then \
+        echo "uid 1001 already taken upstream; resolve before publish" >&2; exit 1; \
+      fi; \
+      useradd --create-home --uid 1001 --user-group prover 2>/dev/null \
+        || adduser --disabled-password --gecos '' --uid 1001 prover; \
+    fi
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root. UNTESTED: whether the binary is `rocq`,
+# `coqc`, or both in this image, and whether MathComp is loadable by
+# prover (opam switch ownership upstream) must be confirmed on first
+# build. A real check would compile `From mathcomp Require Import
+# all_ssreflect.`; add it then, do not claim it now.
+RUN (command -v rocq && rocq --version) || (command -v coqc && coqc --version)
+
+LABEL org.opencontainers.image.title="prover-images/rocq-mathcomp" \
+      org.opencontainers.image.description="MathComp ${MATHCOMP_VERSION} on Rocq ${ROCQ_VERSION} (upstream official image, tag-pinned; digest pin owed) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="CeCILL-B AND LGPL-2.1-only AND MPL-2.0" \
+      org.opencontainers.image.version="${MATHCOMP_VERSION}-rocq-${ROCQ_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/mathcomp/mathcomp:2.4.0-rocq-prover-9.0" \
+      io.hyperpolymath.checker="rocq-mathcomp" \
+      io.hyperpolymath.checker.version="${MATHCOMP_VERSION}" \
+      io.hyperpolymath.status="defined-not-published"
