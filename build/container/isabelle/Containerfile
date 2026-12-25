@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Isabelle/HOL, Tier 1 (ALTERNATIVES.md item 4). DEFINED, NOT PUBLISHED:
+# authored 24/12/2026, never built here, no publish gate wired.
+#
+# Upstream official headless image, tag verified 24/12/2026 on the
+# Isabelle2025-1 installation page (Ubuntu 22.04, x86_64; an _ARM tag
+# exists for Apple-silicon hosts):
+#   https://isabelle.in.tum.de/website-Isabelle2025-1/installation.html
+# Digest NOT captured: pin by digest (makarius/isabelle:Isabelle2025-1
+# @sha256:...) at first build and record it here before publishing;
+# a mutable tag alone is not a receipt pin.
+FROM makarius/isabelle:Isabelle2025-1
+
+ARG ISABELLE_VERSION=Isabelle2025-1
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+# Non-root user, uid 1001 as in agda/lean (GitHub runner uid).
+# Idempotent in case the upstream image already defines the user/uid.
+USER root
+RUN set -eu; \
+    if ! id prover >/dev/null 2>&1; then \
+      if getent passwd 1001 >/dev/null; then \
+        echo "uid 1001 already taken upstream; resolve before publish" >&2; exit 1; \
+      fi; \
+      useradd --create-home --uid 1001 --user-group prover 2>/dev/null \
+        || adduser --disabled-password --gecos '' --uid 1001 prover; \
+    fi
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root. UNTESTED: exact `isabelle version` output
+# format not verified; command presence is the hard check.
+RUN command -v isabelle && isabelle version
+
+LABEL org.opencontainers.image.title="prover-images/isabelle" \
+      org.opencontainers.image.description="Isabelle/HOL ${ISABELLE_VERSION} (upstream official headless image, tag-pinned; digest pin owed) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="BSD-3-Clause AND MPL-2.0" \
+      org.opencontainers.image.version="${ISABELLE_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/makarius/isabelle:Isabelle2025-1" \
+      io.hyperpolymath.checker="isabelle" \
+      io.hyperpolymath.checker.version="${ISABELLE_VERSION}" \
+      io.hyperpolymath.status="defined-not-published"

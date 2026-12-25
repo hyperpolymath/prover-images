@@ -1,0 +1,168 @@
+{
+  "schema": "prover-images/remote-access/v1",
+  "verified": "2026-12-24",
+  "namespace_live": "ghcr.io/hyperpolymath/prover-images",
+  "namespace_pending": "ghcr.io/stuff-of-awe/prover-images (0/13 anonymous, publish gates unflipped)",
+  "platform": "linux/amd64",
+  "images": [
+    {
+      "name": "candle",
+      "reference": "ghcr.io/hyperpolymath/prover-images/candle@sha256:766eeae4e9f2ea2266d2b6de06dea0b9f491c55b82a68aa07312abd8b668165e",
+      "digest": "sha256:766eeae4e9f2ea2266d2b6de06dea0b9f491c55b82a68aa07312abd8b668165e",
+      "layers_bytes": 49212021,
+      "checker_command": "candle",
+      "default_cmd": [
+        "candle"
+      ],
+      "description": "Candle HOL kernel and REPL on CakeML x64 build 3755, including HOL Light sources",
+      "version": "1ce3c4022c41517228c66d61cee6a4ee4918d174"
+    },
+    {
+      "name": "metamath",
+      "reference": "ghcr.io/hyperpolymath/prover-images/metamath@sha256:2fa9ddd5a64ac4da3c1d91a48cd852f18cc85498fc57cc8a10d09607a169dafc",
+      "digest": "sha256:2fa9ddd5a64ac4da3c1d91a48cd852f18cc85498fc57cc8a10d09607a169dafc",
+      "layers_bytes": 31187710,
+      "checker_command": "metamath",
+      "default_cmd": [
+        "metamath"
+      ],
+      "description": "Metamath CLI and batch proof checker, bring your own .mm database",
+      "version": "580b4bd5ae6f2a0d746398b0033cddccba1b418b"
+    },
+    {
+      "name": "pwg1-receipt",
+      "reference": "ghcr.io/hyperpolymath/prover-images/pwg1-receipt@sha256:b6db47f09feba993ae3b128759a3eee873e436b039f2e46e69d491ec038e553a",
+      "digest": "sha256:b6db47f09feba993ae3b128759a3eee873e436b039f2e46e69d491ec038e553a",
+      "layers_bytes": 30872205,
+      "checker_command": "check-pwg1-receipt",
+      "default_cmd": [
+        "check-pwg1-receipt"
+      ],
+      "description": "PWG-1 receipt structure and witness consistency checks only",
+      "version": "1"
+    },
+    {
+      "name": "spark",
+      "reference": "ghcr.io/hyperpolymath/prover-images/spark@sha256:ea9ff5533e3061db92e6ae5f889a190888968155891c252ed01f493021468f7a",
+      "digest": "sha256:ea9ff5533e3061db92e6ae5f889a190888968155891c252ed01f493021468f7a",
+      "layers_bytes": 682088364,
+      "checker_command": "gnatprove",
+      "default_cmd": [
+        "gnatprove",
+        "--version"
+      ],
+      "description": "SPARK verification with GNATprove 16.2.0-1, GNAT, GPRbuild and bundled solvers",
+      "version": "16.2.0-1"
+    },
+    {
+      "name": "idris2",
+      "reference": "ghcr.io/hyperpolymath/prover-images/idris2@sha256:42259900e0bd4e023073e4c10a5d6b64a6dee7d676fe842760dc4c5117bdbfdc",
+      "digest": "sha256:42259900e0bd4e023073e4c10a5d6b64a6dee7d676fe842760dc4c5117bdbfdc",
+      "layers_bytes": 64229038,
+      "checker_command": "idris2",
+      "default_cmd": [
+        "idris2",
+        "--version"
+      ],
+      "description": "Idris 2 type checker and standard libraries bootstrapped with Chez Scheme",
+      "version": "0.8.0"
+    },
+    {
+      "name": "ats2",
+      "reference": "ghcr.io/hyperpolymath/prover-images/ats2@sha256:0f90230994ee7209b82760b29548f3cb6411770f8a8e92cb55935a16f9564f57",
+      "digest": "sha256:0f90230994ee7209b82760b29548f3cb6411770f8a8e92cb55935a16f9564f57",
+      "layers_bytes": 34006158,
+      "checker_command": "patsopt",
+      "default_cmd": [
+        "patsopt",
+        "--version"
+      ],
+      "description": "ATS2-Postiats 0.4.2 patsopt type checker for .sats and .dats files",
+      "version": "0.4.2"
+    },
+    {
+      "name": "lean",
+      "reference": "ghcr.io/hyperpolymath/prover-images/lean@sha256:348709b5d850aac5dc878316b025c71c81045fcaaa50a27d076e2b4c5ebd17bc",
+      "digest": "sha256:348709b5d850aac5dc878316b025c71c81045fcaaa50a27d076e2b4c5ebd17bc",
+      "layers_bytes": 905956326,
+      "checker_command": "lean",
+      "default_cmd": [
+        "bash"
+      ],
+      "description": "Lean 4.35.0 (upstream archive, SHA256-checked) for digest-pinned proof receipts",
+      "version": "4.35.0"
+    },
+    {
+      "name": "agda",
+      "reference": "ghcr.io/hyperpolymath/prover-images/agda@sha256:2e9d6078226253f880885ec3348d08b31b07765a74a1b52a03e111c0bbf9fa83",
+      "digest": "sha256:2e9d6078226253f880885ec3348d08b31b07765a74a1b52a03e111c0bbf9fa83",
+      "layers_bytes": 367059002,
+      "checker_command": "agda",
+      "default_cmd": [
+        "bash"
+      ],
+      "description": "Agda 2.6.4.3 (Debian agda-bin 2.6.4.3-1+b2) for digest-pinned proof receipts",
+      "version": "2.6.4.3"
+    },
+    {
+      "name": "rocq",
+      "reference": "ghcr.io/hyperpolymath/prover-images/rocq@sha256:8e1860e003c319f1f4a6475bacfe4e2c70bfb1ee9b9cb85758c073aa7e2a6841",
+      "digest": "sha256:8e1860e003c319f1f4a6475bacfe4e2c70bfb1ee9b9cb85758c073aa7e2a6841",
+      "layers_bytes": 750549793,
+      "checker_command": "coqc",
+      "default_cmd": [
+        "bash"
+      ],
+      "description": "Rocq 9.3.0 (standard library only) plus docker/podman/nerdctl clients for digest-pinned proof receipts",
+      "version": "9.3.0"
+    },
+    {
+      "name": "rust-provers",
+      "reference": "ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:5e393d3cf93357c7c9fd9193503fed07add8bc3ba4b9ab7e8a6f2e5432c3f529",
+      "digest": "sha256:5e393d3cf93357c7c9fd9193503fed07add8bc3ba4b9ab7e8a6f2e5432c3f529",
+      "layers_bytes": 2950047225,
+      "checker_command": "bash",
+      "default_cmd": [
+        "bash"
+      ],
+      "description": "Rust bundle with Creusot 0.16.0 (Pearlite), Verus 0.2026.12.13.c2ee748, Kani 0.68.0, Prusti v-2023-08-22-1715, Why3, Viper and container clients",
+      "version": "creusot-0.16.0_verus-0.2026.12.13.c2ee748"
+    },
+    {
+      "name": "aeneas",
+      "reference": "ghcr.io/hyperpolymath/prover-images/aeneas@sha256:bd7d54ef9aac0d19e232bbde0db58cbe814395a44b1957e6c99d78d7e33bd25a",
+      "digest": "sha256:bd7d54ef9aac0d19e232bbde0db58cbe814395a44b1957e6c99d78d7e33bd25a",
+      "layers_bytes": 2421071333,
+      "checker_command": "bash",
+      "default_cmd": [
+        "bash"
+      ],
+      "description": "Rust translation bundle with Charon, Aeneas and Lean 4.35.0 core",
+      "version": null
+    },
+    {
+      "name": "creusot",
+      "reference": "ghcr.io/hyperpolymath/prover-images/creusot@sha256:4263f4bc8cc795c0f0a5c0c2202af8bf50fa040d95c0fbdbe952952a7117c84b",
+      "digest": "sha256:4263f4bc8cc795c0f0a5c0c2202af8bf50fa040d95c0fbdbe952952a7117c84b",
+      "layers_bytes": 3113309923,
+      "checker_command": "cargo creusot",
+      "default_cmd": [
+        "bash"
+      ],
+      "description": "Creusot v0.16.0 + Pearlite, nightly-2026-10-26, Why3/why3find via opam, Alt-Ergo 2.6.4, Z3 5.3.2, CVC5 1.4.1",
+      "version": "v0.16.0"
+    },
+    {
+      "name": "verus",
+      "reference": "ghcr.io/hyperpolymath/prover-images/verus@sha256:c9d449abf2749f7cca3b7bface3652c4430571941afc13520042e0ded14a5eb9",
+      "digest": "sha256:c9d449abf2749f7cca3b7bface3652c4430571941afc13520042e0ded14a5eb9",
+      "layers_bytes": 417472369,
+      "checker_command": "verus",
+      "default_cmd": [
+        "bash"
+      ],
+      "description": "Standalone Verus 0.2026.12.13.c2ee748, Rust 1.100.1 and bundled Z3",
+      "version": "0.2026.12.13.c2ee748"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# Dafny, Tier 1 (ALTERNATIVES.md item 8). DEFINED, NOT PUBLISHED:
+# authored 24/12/2026, never built here, no publish gate wired.
+# Built from the upstream release zip (bundled Z3); do not use the
+# unofficial Docker Hub image. Same pinned Debian base as agda/lean.
+#
+# Version/asset evidenced 24/12/2026 (dafny.org installation page
+# points at github.com/dafny-lang/dafny/releases; 4.11.0 asset name
+# corroborated by downstream pins):
+#   dafny-4.11.0-x64-ubuntu-22.04.zip  (MIT; executable dafny/dafny)
+# Checksum was NOT verifiable from an official page that day (a
+# third-party pin exists but is not authority), so it is a required
+# build arg and the build FAILS CLOSED without it:
+#   --build-arg DAFNY_SHA256=...   (capture, then hard-code here)
+# RUNTIME NOTE: dafny.org says the Linux binary needs .NET installed
+# (current docs: .NET 10.0); some downstream pins claim the zip is
+# self-contained. UNRESOLVED: first build decides. If `dafny
+# --version` fails for missing runtime, add a pinned .NET runtime
+# layer; do not paper over with `|| true`.
+FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+
+ARG DAFNY_VERSION=4.11.0
+ARG DAFNY_SHA256=
+
+RUN set -eu; \
+    test -n "${DAFNY_SHA256}" || { echo "DAFNY_SHA256 required (official release page)" >&2; exit 1; }; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+      ca-certificates curl unzip git bash grep sed findutils coreutils libicu-dev; \
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+      --output /tmp/dafny.zip \
+      "https://github.com/dafny-lang/dafny/releases/download/v${DAFNY_VERSION}/dafny-${DAFNY_VERSION}-x64-ubuntu-22.04.zip"; \
+    echo "${DAFNY_SHA256}  /tmp/dafny.zip" | sha256sum --check --strict; \
+    mkdir -p /opt/dafny; \
+    unzip -q /tmp/dafny.zip -d /opt/dafny; \
+    rm /tmp/dafny.zip; \
+    apt-get clean; rm -rf /var/lib/apt/lists/*
+
+# UNTESTED archive layout (docs say executable is dafny/dafny inside
+# the unzipped distribution): locate it, fail if absent.
+RUN set -eu; \
+    bin="$(find /opt/dafny -type f -name dafny | head -n1)"; \
+    test -n "${bin}"; \
+    chmod a+rx "${bin}"; \
+    ln -s "${bin}" /usr/local/bin/dafny; \
+    chmod -R a+rX /opt/dafny
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 DOTNET_CLI_TELEMETRY_OPTOUT=1
+RUN useradd --create-home --uid 1001 --user-group prover
+USER prover
+WORKDIR /home/prover
+
+# Smoke test as non-root; also the .NET-runtime question above.
+RUN dafny --version
+
+LABEL org.opencontainers.image.title="prover-images/dafny" \
+      org.opencontainers.image.description="Dafny ${DAFNY_VERSION} (upstream release zip with bundled Z3, SHA256 required at build) - defined, not published" \
+      org.opencontainers.image.source="https://github.com/stuff-of-awe/prover-images" \
+      org.opencontainers.image.licenses="MIT AND MPL-2.0" \
+      org.opencontainers.image.version="${DAFNY_VERSION}" \
+      org.opencontainers.image.base.name="docker.io/library/debian:trixie-slim" \
+      org.opencontainers.image.base.digest="sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2" \
+      io.hyperpolymath.checker="dafny" \
+      io.hyperpolymath.checker.version="${DAFNY_VERSION}" \
+      io.hyperpolymath.status="defined-not-published"
