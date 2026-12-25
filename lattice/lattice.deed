@@ -1,0 +1,225 @@
+;; SPDX-License-Identifier: MPL-2.0
+; Canonical lattice source (SCM s-expressions, deed style).
+; JSON-LD/index/llms.txt are GENERATED from this file by scripts/generate-lattice.py; do not hand-edit generated files.
+; One-deed-per-repo: this is a lattice clause-pack, not a second repo deed; fold into prover-images_chora.deed (lattice clause) when standards grammar admits it.
+(lattice
+  :schema-version "1.0.0"
+  :canonical-name "prover-images-lattice"
+  :repo "stuff-of-awe/prover-images"
+  :repo-head "8af81ae"
+  :generated "2026-12-24"
+  (node :id "repo:stuff-of-awe/prover-images" :kind "repository" :label "stuff-of-awe/prover-images"
+    :head "8af81ae")
+  (node :id "registry:ghcr-hyperpolymath" :kind "registry" :label "ghcr.io/hyperpolymath/prover-images (detached, anonymous pull verified 24/12/2026)")
+  (node :id "registry:ghcr-stuff-of-awe" :kind "registry" :label "ghcr.io/stuff-of-awe/prover-images (0/13, publish gates blocked)")
+  (node :id "image:candle" :kind "image" :label "candle"
+    :role "HOL kernel"
+    :pin "CakeML/Candle 1ce3c402"
+    :stance "hol"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/candle@sha256:766eeae4e9f2ea2266d2b6de06dea0b9f491c55b82a68aa07312abd8b668165e"
+    :digest "sha256:766eeae4e9f2ea2266d2b6de06dea0b9f491c55b82a68aa07312abd8b668165e"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/candle/Containerfile"
+    :controls "tests/images/candle/")
+  (node :id "image:metamath" :kind "image" :label "metamath"
+    :role "independent witness"
+    :pin "metamath-exe 580b4bd5"
+    :stance "set-theory"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/metamath@sha256:2fa9ddd5a64ac4da3c1d91a48cd852f18cc85498fc57cc8a10d09607a169dafc"
+    :digest "sha256:2fa9ddd5a64ac4da3c1d91a48cd852f18cc85498fc57cc8a10d09607a169dafc"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/metamath/Containerfile"
+    :controls "tests/images/metamath/")
+  (node :id "image:pwg1-receipt" :kind "image" :label "pwg1-receipt"
+    :role "receipt checker"
+    :pin "repo copy"
+    :stance "receipt"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/pwg1-receipt@sha256:b6db47f09feba993ae3b128759a3eee873e436b039f2e46e69d491ec038e553a"
+    :digest "sha256:b6db47f09feba993ae3b128759a3eee873e436b039f2e46e69d491ec038e553a"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/pwg1-receipt/Containerfile"
+    :controls "tests/images/pwg1-receipt/")
+  (node :id "image:spark" :kind "image" :label "spark"
+    :role "Ada verification"
+    :pin "GNATprove 16.2.0-1"
+    :stance "engineering"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/spark@sha256:ea9ff5533e3061db92e6ae5f889a190888968155891c252ed01f493021468f7a"
+    :digest "sha256:ea9ff5533e3061db92e6ae5f889a190888968155891c252ed01f493021468f7a"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/spark/Containerfile"
+    :controls "tests/images/spark/")
+  (node :id "image:idris2" :kind "image" :label "idris2"
+    :role "dependent types"
+    :pin "Idris 2 0.8.0"
+    :stance "dependent"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/idris2@sha256:42259900e0bd4e023073e4c10a5d6b64a6dee7d676fe842760dc4c5117bdbfdc"
+    :digest "sha256:42259900e0bd4e023073e4c10a5d6b64a6dee7d676fe842760dc4c5117bdbfdc"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/idris2/Containerfile"
+    :controls "tests/images/idris2/")
+  (node :id "image:ats2" :kind "image" :label "ats2"
+    :role "linear types"
+    :pin "ATS2 0.4.2"
+    :stance "linear"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/ats2@sha256:0f90230994ee7209b82760b29548f3cb6411770f8a8e92cb55935a16f9564f57"
+    :digest "sha256:0f90230994ee7209b82760b29548f3cb6411770f8a8e92cb55935a16f9564f57"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/ats2/Containerfile"
+    :controls "tests/images/ats2/")
+  (node :id "image:lean" :kind "image" :label "lean"
+    :role "theory checker, no Mathlib"
+    :pin "Lean 4.35.0 core"
+    :stance "dependent"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/lean@sha256:348709b5d850aac5dc878316b025c71c81045fcaaa50a27d076e2b4c5ebd17bc"
+    :digest "sha256:348709b5d850aac5dc878316b025c71c81045fcaaa50a27d076e2b4c5ebd17bc"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/lean/Containerfile"
+    :controls "tests/images/lean/")
+  (node :id "image:agda" :kind "image" :label "agda"
+    :role "theory checker, cubical mode not library"
+    :pin "Agda 2.6.4.3"
+    :stance "cubical-mode"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/agda@sha256:2e9d6078226253f880885ec3348d08b31b07765a74a1b52a03e111c0bbf9fa83"
+    :digest "sha256:2e9d6078226253f880885ec3348d08b31b07765a74a1b52a03e111c0bbf9fa83"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/agda/Containerfile"
+    :controls "tests/images/agda/")
+  (node :id "image:rocq" :kind "image" :label "rocq"
+    :role "theory checker, stdlib only"
+    :pin "Rocq 9.3.0"
+    :stance "dependent"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/rocq@sha256:8e1860e003c319f1f4a6475bacfe4e2c70bfb1ee9b9cb85758c073aa7e2a6841"
+    :digest "sha256:8e1860e003c319f1f4a6475bacfe4e2c70bfb1ee9b9cb85758c073aa7e2a6841"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/rocq/Containerfile"
+    :controls "tests/images/rocq/")
+  (node :id "image:rust-provers" :kind "image" :label "rust-provers"
+    :role "Rust bundle Creusot/Verus/Kani/Prusti"
+    :pin "bundle"
+    :stance "rust"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/rust-provers@sha256:5e393d3cf93357c7c9fd9193503fed07add8bc3ba4b9ab7e8a6f2e5432c3f529"
+    :digest "sha256:5e393d3cf93357c7c9fd9193503fed07add8bc3ba4b9ab7e8a6f2e5432c3f529"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/rust-provers/Containerfile"
+    :controls "tests/images/rust-provers/")
+  (node :id "image:aeneas" :kind "image" :label "aeneas"
+    :role "Rust translation Charon/Aeneas/Lean"
+    :pin "b89ab1eb/f981ec14"
+    :stance "rust"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/aeneas@sha256:bd7d54ef9aac0d19e232bbde0db58cbe814395a44b1957e6c99d78d7e33bd25a"
+    :digest "sha256:bd7d54ef9aac0d19e232bbde0db58cbe814395a44b1957e6c99d78d7e33bd25a"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/aeneas/Containerfile"
+    :controls "tests/images/aeneas/")
+  (node :id "image:creusot" :kind "image" :label "creusot"
+    :role "Rust verifier"
+    :pin "Creusot 0.16.0"
+    :stance "rust"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/creusot@sha256:4263f4bc8cc795c0f0a5c0c2202af8bf50fa040d95c0fbdbe952952a7117c84b"
+    :digest "sha256:4263f4bc8cc795c0f0a5c0c2202af8bf50fa040d95c0fbdbe952952a7117c84b"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/creusot/Containerfile"
+    :controls "tests/images/creusot/")
+  (node :id "image:verus" :kind "image" :label "verus"
+    :role "Rust verifier"
+    :pin "Verus 2026.12.13"
+    :stance "rust"
+    :arch "linux/amd64"
+    :uid "1001"
+    :reference "ghcr.io/hyperpolymath/prover-images/verus@sha256:c9d449abf2749f7cca3b7bface3652c4430571941afc13520042e0ded14a5eb9"
+    :digest "sha256:c9d449abf2749f7cca3b7bface3652c4430571941afc13520042e0ded14a5eb9"
+    :tag-observed "sha-6b569620ad668e785b59d96f6611f52c351ca63a"
+    :status "published-anonymous-pull-verified-2026-12-24"
+    :recipe "build/container/verus/Containerfile"
+    :controls "tests/images/verus/")
+  (node :id "absent:atoma" :kind "absent-project" :label "atoma"
+    :status "no-image-recipe")
+  (node :id "absent:chancel-canonry" :kind "absent-project" :label "chancel-canonry"
+    :status "no-image-recipe")
+  (node :id "absent:bactrian" :kind "absent-project" :label "bactrian"
+    :status "no-image-recipe")
+  (node :id "absent:quintessence" :kind "absent-project" :label "quintessence"
+    :status "no-image-recipe")
+  (node :id "absent:apodeixis" :kind "absent-project" :label "apodeixis"
+    :status "no-image-recipe")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:candle" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:candle" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:candle" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:metamath" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:metamath" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:metamath" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:pwg1-receipt" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:pwg1-receipt" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:pwg1-receipt" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:spark" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:spark" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:spark" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:idris2" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:idris2" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:idris2" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:ats2" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:ats2" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:ats2" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:lean" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:lean" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:lean" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:agda" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:agda" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:agda" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:rocq" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:rocq" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:rocq" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:rust-provers" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:rust-provers" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:rust-provers" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:aeneas" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:aeneas" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:aeneas" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:creusot" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:creusot" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:creusot" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "image:verus" :rel "defines-recipe" :provenance "repo tree 8af81ae")
+  (edge :from "image:verus" :to "registry:ghcr-hyperpolymath" :rel "published-in" :provenance "GHCR anonymous manifest 24/12/2026")
+  (edge :from "image:verus" :to "registry:ghcr-stuff-of-awe" :rel "not-yet-published-in" :provenance "GHCR token 403 0/13, REATTACH-PACKET")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "absent:atoma" :rel "does-not-contain" :provenance "README estate table")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "absent:chancel-canonry" :rel "does-not-contain" :provenance "README estate table")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "absent:bactrian" :rel "does-not-contain" :provenance "README estate table")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "absent:quintessence" :rel "does-not-contain" :provenance "README estate table")
+  (edge :from "repo:stuff-of-awe/prover-images" :to "absent:apodeixis" :rel "does-not-contain" :provenance "README estate table")
+)
